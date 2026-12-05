@@ -4,26 +4,67 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#120b0b">
+<meta name="theme-color" content="#0f0a0a">
 <title>Admin · Refer &amp; Earn</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .admin{max-width:1100px;margin:0 auto;padding:12px 16px 48px;position:relative;z-index:1}
+  .admin .card{margin:0}
+  .sec-t{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+  .sec-t h3{font-size:16px;font-weight:800}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .kpi b{display:block;font-size:22px;font-weight:800;color:var(--yel);font-variant-numeric:tabular-nums}
+  .kpi span{font-size:12px;color:var(--mut)}
+  .adm-alerts{display:grid;gap:8px;margin-top:12px}
+  .chart{width:100%;height:auto;overflow:visible}
+  .chart text{fill:var(--mut);font-size:11px;font-family:inherit}
+  .chart .val{fill:var(--wh);font-weight:700}
+  .rk{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .rk:last-child{border:0}
+  .rk>b{color:var(--mut)}
+  .rk .mid span{font-size:14px;font-weight:600}
+  .rk em{font-style:normal;font-weight:800;color:var(--yel)}
+  .tabs{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
+  .tabs button{border:1px solid var(--line);background:var(--card);color:var(--mut);padding:10px 16px;border-radius:14px;
+    font-weight:700;font-size:13px;font-family:inherit;white-space:nowrap;cursor:pointer}
+  .tabs button.on{background:var(--yel);color:var(--ink);border-color:var(--yel)}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px}
+  table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--yel);font-weight:700}
+  .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .btn.ok2{background:var(--grn);color:#042014}
+  .btn.no2{background:var(--red)}
+  .search{width:100%;height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:#0b0707;color:var(--wh);font:inherit;font-size:14px;outline:none}
+  .chrow{display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:8px;align-items:center;margin-bottom:8px}
+  .chrow .field{padding:0 12px;height:46px;font-size:13px}
+  .lab{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:14px 0 6px}
+  .sheetbox{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;width:min(420px,100%)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:grid;place-items:center;z-index:50;padding:16px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  @media(max-width:640px){.chrow{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
-<div id="login" class="wrap">
-  <div class="brand"><div class="logo">🛡</div><h1>Admin <span>Panel</span></h1></div>
-  <div class="card">
+
+<div id="login" class="gate">
+  <div class="logo">🛡</div>
+  <h1>Admin panel</h1>
+  <div class="card" style="width:min(380px,92vw);margin:0">
     <form id="loginForm">
-      <label>Admin passcode</label>
-      <input id="pass" type="password" autocomplete="current-password" required>
-      <button class="btn" id="loginBtn">Unlock</button>
+      <label class="lab">Admin passcode</label>
+      <input class="field" id="pass" type="password" autocomplete="current-password" required>
+      <button class="btn" id="loginBtn" style="width:100%;margin-top:14px">Unlock</button>
     </form>
   </div>
 </div>
 
 <div id="panel" class="admin hidden">
   <header class="top" style="padding:8px 2px 0">
-    <div class="who"><div class="avatar">A</div><div><small>Signed in as admin</small><b>Control room</b></div></div>
-    <button class="btn small ghost" id="out">Logout</button>
+    <div class="me"><div class="av">A</div><div><span class="hi">Signed in</span><strong>Control room</strong></div></div>
+    <button class="btn sm ghost" id="out" style="flex:none;width:auto;height:38px;padding:0 14px">Logout</button>
   </header>
   <nav class="tabs" id="tabs">
     <button data-t="dash" class="on">Dashboard</button>
@@ -34,25 +75,17 @@
   <div id="view" style="margin-top:12px"></div>
 </div>
 
-<div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
-<div id="errbox" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#7a0019;color:#fff;font:13px system-ui;padding:10px;white-space:pre-wrap"></div>
-<script>
-(function(){
-  function show(t){var b=document.getElementById("errbox");b.style.display="block";b.textContent+=t+"\n";}
-  window.addEventListener("error",function(e){show("Error: "+(e.message||"script failed to load"));});
-  window.addEventListener("unhandledrejection",function(e){show("Error: "+(e.reason&&e.reason.message||e.reason));});
-  setTimeout(function(){if(!window.__loaded)show("Admin script did not start. Check internet or blocked Google/Firebase scripts.");},4000);
-})();
-</script>
+<div id="modal" class="modal hidden"><div class="sheetbox" id="sheet"></div></div>
+<div id="toasts"></div>
+
 <script type="module">
-window.__loaded = true;
+/* ===== CONFIG ===== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, runTransaction, serverTimestamp, arrayUnion }
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, runTransaction, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// ===== CONFIG =====
 const firebaseConfig = {
   apiKey: "AIzaSyBCQ09wowa8FmDfh2Vh5DjcuCf7cIstQGw",
   authDomain: "earn-app-7e02b.firebaseapp.com",
@@ -62,33 +95,32 @@ const firebaseConfig = {
   appId: "1:720602880636:web:117ad01d2e7a3744c0c7f9"
 };
 const ADMIN_EMAIL = "mahazord@gmail.com";
-const WORKER_URL = "PASTE_WORKER_URL"; // same URL as in index.html
+const FUNCTIONS_URL = "PASTE_FUNCTIONS_URL"; // https://asia-south1-earn-app-7e02b.cloudfunctions.net/api
 
+/* ===== STATE & HELPERS ===== */
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
-
-const $ = (s, r = document) => r.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const inr = (n) => "₹" + (Number(n) || 0).toLocaleString("en-IN");
-const W = () => WORKER_URL.replace(/\/$/, "");
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = (n) => "₹" + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("en-IN");
 const DAY = 864e5;
 const ts = (v) => { const d = v?.toDate ? v.toDate() : v ? new Date(v) : null; return d ? d.getTime() : 0; };
-function fmtDate(v) { const t = ts(v); return t ? new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"; }
+const fmtDate = (v) => { const t = ts(v); return t ? new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"; };
+const W = () => FUNCTIONS_URL.replace(/\/$/, "");
+const adminKey = () => localStorage.getItem("ra_key") || "";
+const configured = () => FUNCTIONS_URL && !FUNCTIONS_URL.startsWith("PASTE");
+
 function toast(msg, type = "") {
-  let box = document.getElementById("toasts");
-  if (!box) { box = document.createElement("div"); box.id = "toasts"; document.body.appendChild(box); }
   const t = document.createElement("div");
-  t.className = "toast " + type; t.textContent = msg; box.appendChild(t);
-  setTimeout(() => t.classList.add("out"), 3200);
-  setTimeout(() => t.remove(), 3700);
+  t.className = "toast " + type; t.textContent = msg; $("#toasts").appendChild(t);
+  setTimeout(() => t.classList.add("out"), 3000);
+  setTimeout(() => t.remove(), 3500);
 }
 
 let users = [], wds = [], tab = "dash", unsubs = [], cfgA = null;
-const adminKey = () => localStorage.getItem("ra_key") || "";
 
-/* ---------- login ---------- */
+/* ===== LOGIN ===== */
 $("#loginForm").onsubmit = async (e) => {
   e.preventDefault();
   const b = $("#loginBtn"); b.disabled = true;
@@ -99,8 +131,8 @@ $("#loginForm").onsubmit = async (e) => {
 $("#out").onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, (user) => {
-  const ok = user && user.email === ADMIN_EMAIL;
-  $("#login").classList.toggle("hidden", !!ok);
+  const ok = !!user && user.email === ADMIN_EMAIL;
+  $("#login").classList.toggle("hidden", ok);
   $("#panel").classList.toggle("hidden", !ok);
   unsubs.forEach((u) => u()); unsubs = [];
   if (!ok) { if (user) signOut(auth); return; }
@@ -110,29 +142,28 @@ onAuthStateChanged(auth, (user) => {
   unsubs.push(onSnapshot(query(collection(db, "withdrawals"), orderBy("createdAt", "desc")),
     (s) => { wds = s.docs.map((d) => ({ id: d.id, ...d.data() })); draw(); },
     (e) => toast("Withdrawals: " + e.message, "err")));
-  loadCfgA();
+  loadCfg();
 });
 
-async function loadCfgA() {
-  if (!adminKey() || WORKER_URL.startsWith("PASTE")) return;
+async function loadCfg() {
+  if (!adminKey() || !configured()) return;
   try {
     const r = await fetch(W() + "/admin/config", { headers: { "x-admin-key": adminKey() } });
     if (r.ok) { cfgA = await r.json(); draw(); }
   } catch {}
 }
 
-/* ---------- tabs ---------- */
+/* ===== TABS ===== */
 $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTab(b.dataset.t); });
 function setTab(t) {
   tab = t;
-  $$t().forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
   if (t === "setup") return renderSetup();
   $("#view").innerHTML = t === "users"
-    ? `<div class="card"><input id="q" class="search" placeholder="Search name, username, UPI…"><div class="tablewrap" id="tbl"></div></div>`
+    ? `<div class="card"><input id="q" class="search" placeholder="Search name, username, Telegram, UPI…"><div class="tablewrap" id="tbl"></div></div>`
     : `<div id="pane"></div>`;
   draw();
 }
-const $$t = () => [...document.querySelectorAll("#tabs button")];
 function draw() {
   if (tab === "setup") return;
   if (tab === "dash") return renderDash();
@@ -140,12 +171,12 @@ function draw() {
   renderWds();
 }
 
-/* ---------- Dashboard ---------- */
+/* ===== DASHBOARD ===== */
 function bars(items, h = 150) {
-  const W_ = 320, H = h + 30;
+  const VW = 320, H = h + 30;
   const max = Math.max(1, ...items.map((i) => i.v));
-  const w = W_ / Math.max(1, items.length);
-  return `<svg class="chart" viewBox="0 0 ${W_} ${H}" role="img">` + items.map((it, i) => {
+  const w = VW / Math.max(1, items.length);
+  return `<svg class="chart" viewBox="0 0 ${VW} ${H}" role="img">` + items.map((it, i) => {
     const bh = (it.v / max) * h, x = i * w + w * 0.18, bw = w * 0.64;
     const fill = it.v === max && it.v > 0 ? "var(--red)" : "var(--yel)";
     return `<rect x="${x}" y="${h - bh}" width="${bw}" height="${Math.max(bh, 2)}" rx="4" fill="${fill}"/>
@@ -158,6 +189,7 @@ function renderDash() {
   const now = Date.now();
   const pend = wds.filter((w) => w.status === "Pending");
   const pendAmt = pend.reduce((a, w) => a + (w.amount || 0), 0);
+  const paid = wds.filter((w) => w.status === "Paid").reduce((a, w) => a + (w.amount || 0), 0);
   const newUsers = users.filter((u) => now - ts(u.createdAt) < DAY).length;
   const chs = (cfgA?.channels || []).map((c) => ({ k: "c" + c.id, n: c.name }));
   const chJoins = chs.map((c) => ({ l: c.n.slice(0, 9), v: users.filter((u) => u.tasks?.[c.k]?.verified).length }));
@@ -172,6 +204,7 @@ function renderDash() {
   const maxR = top[0]?.totalRefers || 1;
 
   const alerts = [];
+  if (!configured()) alerts.push(["bad", "Functions URL not set in admin-v3.html"]);
   if (!chs.length) alerts.push(["bad", "No channels set yet. Open Setup and add them."]);
   if (pend.length) alerts.push(["warn", `${pend.length} withdrawal${pend.length > 1 ? "s" : ""} waiting · ${inr(pendAmt)}`]);
   if (newUsers) alerts.push(["good", `${newUsers} new user${newUsers > 1 ? "s" : ""} in the last 24 hours`]);
@@ -184,9 +217,9 @@ function renderDash() {
       <div class="kpi"><b>${totalJoins}</b><span>Channel joins</span></div>
       <div class="kpi"><b>${inr(users.reduce((a, u) => a + (u.balance || 0), 0))}</b><span>User balances</span></div>
       <div class="kpi"><b>${pend.length}</b><span>Pending · ${inr(pendAmt)}</span></div>
-      <div class="kpi"><b>${inr(wds.filter((w) => w.status === "Paid").reduce((a, w) => a + (w.amount || 0), 0))}</b><span>Paid out</span></div>
+      <div class="kpi"><b>${inr(paid)}</b><span>Paid out</span></div>
     </div>
-    <div class="alerts admin-al">${alerts.map(([t, m]) => `<div class="alert ${t}"><i></i><span>${esc(m)}</span></div>`).join("")}</div>
+    <div class="adm-alerts">${alerts.map(([t, m]) => `<div class="alert ${t}"><i></i><span>${esc(m)}</span></div>`).join("")}</div>
     <div class="grid2">
       <div class="card"><div class="sec-t"><h3>Joins per channel</h3><span class="mut">${totalJoins} total</span></div>
         ${chJoins.length ? bars(chJoins) : `<p class="mut">Add channels in Setup to see joins.</p>`}</div>
@@ -199,86 +232,122 @@ function renderDash() {
     </div>`;
 }
 
-/* ---------- Users ---------- */
+/* ===== USERS ===== */
 document.addEventListener("input", (e) => { if (e.target.id === "q") renderUsers(); });
 function renderUsers() {
   const tbl = $("#tbl"); if (!tbl) return;
   const q = ($("#q")?.value || "").trim().toLowerCase();
   const rows = users.filter((u) => !q || JSON.stringify(u).toLowerCase().includes(q)).map((u) => {
     const ch = cfgA?.channels?.length ? cfgA.channels.map((c) => (u.tasks?.["c" + c.id]?.verified ? "✔" : "✘")).join(" ") : "–";
-    return `<tr><td><b>${esc(u.displayName || u.username)}</b></td><td>${esc(u.refCode)}</td>
+    return `<tr><td><b>${esc(u.displayName || u.id)}</b></td><td>${esc(u.refCode)}</td>
       <td>${esc(u.referrerUser || "—")}</td><td>${esc(u.tg?.username ? "@" + u.tg.username : "–")}</td><td>${esc(ch)}</td>
       <td><b>${inr(u.balance)}</b></td><td>${u.totalRefers || 0}</td><td>${fmtDate(u.createdAt)}</td>
-      <td><button class="btn small ghost" data-adj="${esc(u.id)}">Balance</button></td></tr>`;
+      <td><button class="btn sm ghost" style="height:34px" data-adj="${esc(u.id)}">Balance</button></td></tr>`;
   }).join("");
   tbl.innerHTML = `<table><tr><th>User</th><th>Code</th><th>Referred by</th><th>Telegram</th><th>Channels</th>
     <th>Balance</th><th>Refers</th><th>Joined</th><th></th></tr>${rows || `<tr><td colspan="9" class="mut">No users found.</td></tr>`}</table>`;
 }
 
-/* ---------- Withdrawals ---------- */
+/* ===== WITHDRAWALS ===== */
 function renderWds() {
   const pane = $("#pane"); if (!pane) return;
   const rows = wds.map((w) => `<tr><td><b>${esc(w.username)}</b></td><td>${esc(w.upi)}</td><td>${inr(w.amount)}</td>
     <td><span class="pill ${esc(String(w.status).toLowerCase())}">${esc(w.status)}</span></td>
     <td>${fmtDate(w.createdAt)}</td>
     <td>${w.status === "Pending" ? `<div class="acts">
-      <button class="btn small ok2" data-id="${esc(w.id)}" data-s="Paid">Mark paid</button>
-      <button class="btn small no2" data-id="${esc(w.id)}" data-s="Rejected">Reject &amp; refund</button></div>` : "—"}</td></tr>`).join("");
+      <button class="btn sm ok2" style="height:34px" data-id="${esc(w.id)}" data-s="Paid">Mark paid</button>
+      <button class="btn sm no2" style="height:34px" data-id="${esc(w.id)}" data-s="Rejected">Reject &amp; refund</button></div>` : "—"}</td></tr>`).join("");
   pane.innerHTML = `<div class="card"><div class="tablewrap"><table><tr><th>User</th><th>UPI ID</th><th>Amount</th>
     <th>Status</th><th>Requested</th><th>Action</th></tr>${rows || `<tr><td colspan="6" class="mut">No requests yet.</td></tr>`}</table></div></div>`;
 }
 
-/* ---------- Setup (channels, rewards, bot) ---------- */
+async function setWithdrawal(id, status) {
+  await runTransaction(db, async (tx) => {
+    const wRef = doc(db, "withdrawals", id);
+    const w = await tx.get(wRef);
+    if (!w.exists()) throw new Error("Withdrawal not found");
+    const wd = w.data();
+    if (wd.status !== "Pending") throw new Error("Already " + wd.status);
+    const uRef = doc(db, "users", wd.username);
+    const u = await tx.get(uRef);
+    if (status === "Rejected") {
+      tx.update(uRef, {
+        balance: (u.data().balance || 0) + wd.amount,
+        history: arrayUnion({ t: Date.now(), a: wd.amount, n: "Withdrawal rejected, refunded", k: Math.random().toString(36).slice(2) })
+      });
+    } else {
+      tx.update(uRef, { totalWithdrawn: (u.data().totalWithdrawn || 0) + wd.amount });
+    }
+    tx.update(wRef, { status, updatedAt: new Date() });
+  });
+}
+
+/* ===== SETUP ===== */
 function chRow(c = {}) {
-  return `<div class="chrow"><input class="cn" placeholder="Channel name" value="${esc(c.name || "")}">
-    <input class="cc" placeholder="Chat ID (-100…) or @username" value="${esc(c.chat || "")}">
-    <input class="cu" placeholder="Invite link" value="${esc(c.url || "")}">
-    <button class="btn small ghost" data-rm type="button">✕</button></div>`;
+  return `<div class="chrow"><input class="field cn" placeholder="Channel name" value="${esc(c.name || "")}">
+    <input class="field cc" placeholder="Chat ID (-100…) or @username" value="${esc(c.chat || "")}">
+    <input class="field cu" placeholder="Invite link t.me/+…" value="${esc(c.url || "")}">
+    <button class="btn sm ghost" style="height:46px" data-rm type="button">✕</button></div>`;
 }
 function renderSetup() {
-  const c = cfgA || { botUsername: "", minWd: 15, reward: { channel: 2, referral: 3 }, channels: [] };
+  const c = cfgA || { botUsername: "", minWd: 15, reward: { channel: 2, referral: 3 }, channels: [], game: { minBet: 1, winChance: 0.005 } };
   $("#view").innerHTML = `
-    <div class="card"><h3>Telegram verification</h3>
-      <p class="mut" style="margin-top:6px">Bot must be an <b>admin</b> in every channel. Private links need the numeric chat ID. Add new channels at the end. Removing one from the middle shifts later channel numbers.</p>
-      <label>Admin key (worker secret)</label><input id="sKey" type="password" value="${esc(adminKey())}" placeholder="ADMIN_KEY">
-      <label>Bot username (without @)</label><input id="sBot" value="${esc(c.botUsername)}" placeholder="MyReferEarnBot">
+    <div class="card">
+      <h3>Telegram verification</h3>
+      <p class="mut" style="margin-top:6px">Bot must be an <b>admin</b> in every channel. Add new channels at the end. Removing one from the middle shifts the numbers of later channels.</p>
+      <label class="lab">Admin key (must match ADMIN_KEY secret)</label>
+      <input class="field" id="sKey" type="password" value="${esc(adminKey())}" placeholder="ADMIN_KEY">
+      <label class="lab">Bot username (without @)</label>
+      <input class="field" id="sBot" value="${esc(c.botUsername)}" placeholder="MyReferEarnBot">
       <div class="grid2" style="margin-top:0">
-        <div><label>Channel reward (₹)</label><input id="sRc" type="number" value="${c.reward.channel}"></div>
-        <div><label>Referral reward (₹)</label><input id="sRef" type="number" value="${c.reward.referral}"></div>
-        <div><label>Minimum withdrawal (₹)</label><input id="sMin" type="number" value="${c.minWd}"></div>
+        <div><label class="lab">Channel reward (₹)</label><input class="field" id="sRc" type="number" value="${c.reward.channel}"></div>
+        <div><label class="lab">Referral reward (₹)</label><input class="field" id="sRef" type="number" value="${c.reward.referral}"></div>
+        <div><label class="lab">Minimum withdrawal (₹)</label><input class="field" id="sMin" type="number" value="${c.minWd}"></div>
+      </div>
+      <h3 style="margin-top:18px">Mines game</h3>
+      <div class="grid2" style="margin-top:6px">
+        <div><label class="lab">Minimum bet (₹)</label><input class="field" id="sGMin" type="number" step="0.5" value="${c.game?.minBet ?? 1}"></div>
+        <div><label class="lab">Win chance per round (0.005 = 0.5%)</label><input class="field" id="sGWin" type="number" step="0.001" min="0.0001" max="0.5" value="${c.game?.winChance ?? 0.005}"></div>
       </div>
       <h3 style="margin-top:18px">Channels</h3>
       <div id="chs" style="margin-top:10px">${(c.channels || []).map(chRow).join("")}</div>
-      <button class="btn ghost small" id="addCh" type="button" style="margin-top:6px">+ Add channel</button>
+      <button class="btn ghost sm" id="addCh" type="button" style="margin-top:6px">+ Add channel</button>
       <button class="btn" id="saveCfg" type="button">Save and publish to app</button>
     </div>`;
 }
 
 async function saveCfg() {
+  if (!configured()) return toast("Functions URL is not set in admin-v3.html", "err");
   const key = $("#sKey").value.trim();
   localStorage.setItem("ra_key", key);
   const channels = [...document.querySelectorAll(".chrow")].map((r) => ({
     name: r.querySelector(".cn").value, chat: r.querySelector(".cc").value, url: r.querySelector(".cu").value
   })).filter((c) => c.name && c.chat);
-  const body = { botUsername: $("#sBot").value, minWd: +$("#sMin").value,
-    reward: { channel: +$("#sRc").value, referral: +$("#sRef").value }, channels };
+  const body = {
+    botUsername: $("#sBot").value,
+    minWd: +$("#sMin").value,
+    reward: { channel: +$("#sRc").value, referral: +$("#sRef").value },
+    game: { minBet: +$("#sGMin").value, winChance: +$("#sGWin").value },
+    channels
+  };
   const b = $("#saveCfg"); b.disabled = true;
   try {
-    const r = await fetch(W() + "/admin/config", { method: "POST",
-      headers: { "content-type": "application/json", "x-admin-key": key }, body: JSON.stringify(body) });
+    const r = await fetch(W() + "/admin/config", {
+      method: "POST", headers: { "content-type": "application/json", "x-admin-key": key }, body: JSON.stringify(body)
+    });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "Save failed");
-    cfgA = j.cfg; toast("Saved. App updated ✅", "ok"); renderSetup();
+    cfgA = j.cfg; toast("Saved. App updated", "ok"); renderSetup();
   } catch (e) { toast(e.message, "err"); b.disabled = false; }
 }
 
-/* ---------- Modal: balance adjust ---------- */
+/* ===== BALANCE ADJUST MODAL ===== */
 function openAdj(id) {
   const u = users.find((x) => x.id === id); if (!u) return;
   $("#sheet").innerHTML = `<h3>Adjust balance</h3>
-    <p class="mut" style="margin-top:6px"><b>${esc(u.displayName || u.id)}</b> currently has <b>${inr(u.balance)}</b>. Use a minus sign to deduct.</p>
-    <label>Amount (₹)</label><input id="adjAmt" type="number" step="1" placeholder="e.g. 10 or -5">
-    <label>Note</label><input id="adjNote" placeholder="Bonus, correction, manual payout…">
+    <p class="mut" style="margin-top:6px"><b>${esc(u.displayName || u.id)}</b> has <b>${inr(u.balance)}</b>. Use a minus sign to deduct.</p>
+    <label class="lab">Amount (₹)</label><input class="field" id="adjAmt" type="number" step="1" placeholder="e.g. 10 or -5">
+    <label class="lab">Note</label><input class="field" id="adjNote" placeholder="Bonus, correction, manual payout…">
     <div class="row2"><button class="btn ghost" id="adjCancel" type="button">Cancel</button>
       <button class="btn" id="adjOk" data-id="${esc(id)}" type="button">Apply</button></div>`;
   $("#modal").classList.remove("hidden");
@@ -301,7 +370,7 @@ async function applyAdj(id) {
       if (amt > 0) upd.totalEarned = (d.totalEarned || 0) + amt;
       tx.update(r, upd);
     });
-    toast("Balance updated ✅", "ok");
+    toast("Balance updated", "ok");
     $("#modal").classList.add("hidden");
   } catch (e) { toast(e.message, "err"); }
   b.disabled = false;
@@ -312,7 +381,7 @@ $("#modal").addEventListener("click", (e) => {
   if (e.target.id === "adjOk") applyAdj(e.target.dataset.id);
 });
 
-/* ---------- delegated clicks in view ---------- */
+/* ===== CLICKS IN VIEW ===== */
 $("#view").addEventListener("click", async (e) => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.adj) return openAdj(t.dataset.adj);
@@ -320,25 +389,19 @@ $("#view").addEventListener("click", async (e) => {
   if (t.hasAttribute("data-rm")) return t.closest(".chrow").remove();
   if (t.id === "saveCfg") return saveCfg();
   if (t.dataset.s) {
-    if (!confirm(t.dataset.s === "Paid" ? "Confirm you have PAID this UPI request?" : "Reject and refund the amount to the user?")) return;
+    const msg = t.dataset.s === "Paid"
+      ? "Confirm you have PAID this UPI request?"
+      : "Reject and refund the amount to the user?";
+    if (!confirm(msg)) return;
     t.disabled = true;
     try {
-      await runTransaction(db, async (tx) => {
-        const wRef = doc(db, "withdrawals", t.dataset.id);
-        const w = await tx.get(wRef);
-        const wd = w.data();
-        if (wd.status !== "Pending") throw new Error("Already " + wd.status);
-        const uRef = doc(db, "users", wd.username);
-        const u = await tx.get(uRef);
-        if (t.dataset.s === "Rejected") tx.update(uRef, { balance: (u.data().balance || 0) + wd.amount,
-          history: arrayUnion({ t: Date.now(), a: wd.amount, n: "Withdrawal rejected, refunded", k: Math.random().toString(36).slice(2) }) });
-        else tx.update(uRef, { totalWithdrawn: (u.data().totalWithdrawn || 0) + wd.amount });
-        tx.update(wRef, { status: t.dataset.s, updatedAt: serverTimestamp() });
-      });
-      toast(t.dataset.s === "Paid" ? "Marked as paid ✅" : "Rejected and refunded ✅", "ok");
+      await setWithdrawal(t.dataset.id, t.dataset.s);
+      toast(t.dataset.s === "Paid" ? "Marked as paid" : "Rejected and refunded", "ok");
     } catch (err) { toast(err.message, "err"); t.disabled = false; }
   }
 });
+
+setTab("dash");
 </script>
 </body>
 </html>
