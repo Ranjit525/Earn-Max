@@ -1,0 +1,38 @@
+/* Loaded after app.css */
+nav.dock{grid-template-columns:repeat(5,1fr)}
+nav.dock button{font-size:10.5px;height:58px}
+
+.game-hero{position:relative;overflow:hidden;margin-top:8px;padding:22px 24px;border-radius:28px;
+  background:linear-gradient(150deg,#1d1414,#120c0b);border:1px solid rgba(255,203,31,.22);animation:in .4s both}
+.game-hero::after{content:"";position:absolute;right:-50px;top:-50px;width:160px;height:160px;border-radius:50%;
+  background:radial-gradient(circle,rgba(239,66,52,.35),transparent 70%)}
+.game-hero>*{position:relative;z-index:1}
+.game-hero .lbl{font-size:12px;font-weight:700;color:var(--mut)}
+.mult{font-size:46px;font-weight:800;letter-spacing:-1.5px;color:var(--yel);font-variant-numeric:tabular-nums;margin-top:4px}
+.mult small{font-size:14px;color:var(--mut);font-weight:700;letter-spacing:0;margin-left:6px}
+.pot{font-size:13px;font-weight:700;color:var(--wh);margin-top:4px}
+
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;padding:14px;border-radius:24px;
+  background:var(--card);border:1px solid var(--line)}
+.tile{aspect-ratio:1;border-radius:16px;border:1px solid var(--line);background:var(--card2);color:var(--mut);
+  font:inherit;font-weight:800;font-size:20px;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .25s,box-shadow .25s}
+.tile:not(:disabled):hover{border-color:rgba(255,203,31,.4)}
+.tile:not(:disabled):active{transform:scale(.92)}
+.tile:disabled{cursor:default}
+.tile.open:disabled{color:var(--wh)}
+.tile.safe{background:linear-gradient(135deg,var(--yel),var(--yel2));color:var(--ink);border-color:transparent;
+  box-shadow:0 8px 20px rgba(255,203,31,.25);animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.tile.mine{background:rgba(239,66,52,.18);color:#ff8a80;border-color:rgba(239,66,52,.55);animation:shake .4s}
+.tile.dim{opacity:.35}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+.game-bet{margin-top:14px}
+.game-bet .row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.game-bet .field{height:50px}
+.game-bet .chips .chip{padding:8px 12px}
+.game-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+.game-status{font-size:13px;font-weight:700;text-align:center;min-height:20px;margin-top:10px}
+.game-status.win{color:var(--grn)}
+.game-status.lose{color:#ff8a80}
+.odds{font-size:12px;color:var(--mut);text-align:center;margin-top:12px;line-height:1.5}
