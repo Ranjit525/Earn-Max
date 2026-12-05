@@ -2,52 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0908">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0f0a0a">
 <title>Refer &amp; Earn</title>
-<link rel="stylesheet" href="style-v2.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="game.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 
-<!-- LOGIN -->
-<section id="login" class="login hidden">
-  <div class="panel card">
-    <div class="logo">₹</div>
-    <h1>Refer <span>&amp;</span> Earn</h1>
-    <p class="mut">Join our Telegram channels, invite friends and withdraw to your UPI. Login with Telegram to start.</p>
-    <div class="tgbox" id="tgbox"></div>
-    <p class="note" id="loginNote"></p>
-  </div>
-</section>
+<div id="boot" class="boot"><div class="spinner"></div></div>
 
-<!-- APP -->
-<div id="app" class="shell hidden">
-  <aside>
-    <div class="brandmark"><div class="logo">₹</div>Refer &amp; Earn</div>
-    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Dashboard</button>
-    <button data-tab="tasks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7 5.3-5.7"/></svg>Channel tasks</button>
-    <button data-tab="wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16.5 15h1"/></svg>Wallet</button>
-    <button data-tab="refer"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/></svg>Refer &amp; earn</button>
-    <button data-logout style="margin-top:auto"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout</button>
-  </aside>
+<div id="gate" class="gate hidden">
+  <div class="logo">₹</div>
+  <h1>Open inside Telegram</h1>
+  <p class="mut">This app works only inside our Telegram bot. Open it from the bot's menu button.</p>
+</div>
 
-  <main>
-    <header class="topbar">
-      <div class="who"><div class="av" id="av">U</div><div style="min-width:0"><small>Welcome back</small><b id="name"></b></div></div>
-    </header>
+<div id="app" class="app hidden">
+  <header class="top">
+    <div class="me"><div class="av" id="av">U</div><div style="min-width:0"><span class="hi">Welcome back</span><strong id="name"></strong></div></div>
+  </header>
 
-    <section class="view on" id="v-home"></section>
-    <section class="view" id="v-tasks"></section>
-    <section class="view" id="v-wallet"></section>
-    <section class="view" id="v-refer"></section>
-  </main>
+  <section class="view on" id="v-home"></section>
+  <section class="view" id="v-tasks"></section>
+  <section class="view" id="v-game"></section>
+  <section class="view" id="v-wallet"></section>
+  <section class="view" id="v-refer"></section>
 
-  <nav class="tabs" id="mtabs">
-    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</button>
-    <button data-tab="tasks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7 5.3-5.7"/></svg>Tasks</button>
-    <button data-tab="wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16.5 15h1"/></svg>Wallet</button>
-    <button data-tab="refer"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/></svg>Refer</button>
-  </nav>
+  <nav class="dock" id="dock"></nav>
 </div>
 
 <div id="toasts"></div>
@@ -55,57 +38,63 @@
 <script>
 /* ===== CONFIG ===== */
 const WORKER = "PASTE_FUNCTIONS_URL"; // https://asia-south1-earn-app-7e02b.cloudfunctions.net/api
-const KEY = "re_tg";
 
 /* ===== STATE ===== */
-let CFG = { botUsername: "", minWd: 15, reward: { channel: 2, referral: 3 }, channels: [] };
-let ME = null, WDS = [], TAB = "home", BUSY = {};
+const tg = window.Telegram?.WebApp;
+let CFG = { botUsername: "", minWd: 15, reward: { channel: 2, referral: 3 }, channels: [], game: { minBet: 1, winChance: 0.005 } };
+let ME = null, WDS = [], TAB = "home", BUSY = {}, G = null;
+
+/* ===== HELPERS ===== */
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const inr = (n) => "₹" + (Number(n) || 0).toLocaleString("en-IN");
+const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const inr = (n) => "₹" + money(n).toLocaleString("en-IN");
 const configured = () => WORKER && !WORKER.startsWith("PASTE");
 const when = (v) => {
   const d = v ? new Date(v) : null;
   if (!d || isNaN(d)) return "";
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) + " · " +
-    d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 };
+const haptic = (t) => { try { tg?.HapticFeedback?.notificationOccurred(t); } catch {} };
+const tap = () => { try { tg?.HapticFeedback?.impactOccurred("light"); } catch {} };
+const openLink = (url) => (tg?.openTelegramLink && /t\.me/.test(url)) ? tg.openTelegramLink(url) : window.open(url, "_blank", "noopener");
+const pct = (x) => (x * 100).toFixed(2).replace(/\.?0+$/, "") + "%";
+
 const ICON = {
+  home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
+  tasks: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7 5.3-5.7"/></svg>',
+  game: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16.5 15h1"/></svg>',
+  gift: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2.5 0-4-1-4-2.5S10 3 12 8zm0 0c2.5 0 4-1 4-2.5S14 3 12 8z"/></svg>',
   down: '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>',
-  ext: '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>'
+  share: '<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 3v12M7 8l5-5 5 5"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M9 6l6 6-6 6"/></svg>'
 };
 
-/* ===== TOAST & FX ===== */
+/* ===== TOAST ===== */
 function toast(msg, type = "") {
   const t = document.createElement("div");
-  t.className = "toast " + type; t.textContent = msg;
-  $("#toasts").appendChild(t);
+  t.className = "toast " + type; t.textContent = msg; $("#toasts").appendChild(t);
   setTimeout(() => t.classList.add("out"), 2800);
   setTimeout(() => t.remove(), 3300);
 }
 function floatText(text) {
   const f = document.createElement("div");
   f.className = "float"; f.textContent = text; document.body.appendChild(f);
-  setTimeout(() => f.remove(), 1600);
+  setTimeout(() => f.remove(), 1500);
 }
 
 /* ===== SERVER ===== */
-async function api(path, body = {}) {
-  if (!configured()) throw new Error("Server is not connected yet.");
-  const tg = JSON.parse(localStorage.getItem(KEY) || "null");
-  if (!tg) throw new Error("Please login with Telegram");
-  const ref = new URLSearchParams(location.search).get("ref") || "";
+async function api(path, extra = {}) {
+  if (!configured()) throw new Error("App is not connected to the server yet.");
   const r = await fetch(WORKER.replace(/\/$/, "") + path, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ tg, start: ref.toUpperCase(), ...body })
+    body: JSON.stringify({ initData: tg.initData, start: tg.initDataUnsafe?.start_param || "", ...extra })
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) {
-    if (/login|expired|invalid/i.test(j.error || "")) localStorage.removeItem(KEY);
-    throw new Error(j.error || "Server error. Try again.");
-  }
+  if (!r.ok || j.error) throw new Error(j.error || "Server error. Try again.");
   return j;
 }
 
@@ -113,263 +102,355 @@ async function load(silent) {
   try {
     const r = await api("/me");
     CFG = r.cfg; ME = r.user; WDS = r.withdrawals;
+    if (r.game && (!G || G.id !== r.game.id)) G = { ...r.game, status: "active", mines: null, msg: "" };
   } catch (e) {
-    if (!ME) return showLogin(e.message);
+    if (!ME) return showError(e.message);
     if (!silent) toast(e.message, "err");
     return;
   }
-  $("#login").classList.add("hidden");
+  $("#boot").classList.add("hidden");
   $("#app").classList.remove("hidden");
-  render();
+  renderAll();
 }
 
-/* ===== LOGIN ===== */
-function showLogin(msg = "") {
-  $("#app").classList.add("hidden");
-  $("#login").classList.remove("hidden");
-  $("#loginNote").textContent = msg;
-  mountLogin();
-}
-function mountLogin() {
-  const box = $("#tgbox");
-  if (box.dataset.ready) return;
-  if (!CFG.botUsername) { box.innerHTML = '<p class="mut">Login is not set up yet. Admin needs to add the bot username.</p>'; return; }
-  box.dataset.ready = "1";
-  window.onTelegramAuth = (u) => { localStorage.setItem(KEY, JSON.stringify(u)); load(); };
-  const s = document.createElement("script");
-  s.async = true; s.src = "https://telegram.org/js/telegram-widget.js?22";
-  s.setAttribute("data-telegram-login", CFG.botUsername);
-  s.setAttribute("data-size", "large");
-  s.setAttribute("data-radius", "12");
-  s.setAttribute("data-request-access", "write");
-  s.setAttribute("data-onauth", "onTelegramAuth(user)");
-  box.appendChild(s);
+function showError(msg) {
+  $("#boot").innerHTML = `<div class="gate"><div class="logo">!</div><h1>Could not open</h1>
+    <p class="mut">${esc(msg)}</p><button class="btn" style="flex:none;padding:0 22px" onclick="location.reload()">Try again</button></div>`;
 }
 
 /* ===== RENDER ===== */
-function render() {
+function renderAll() {
   $("#name").textContent = ME.displayName;
   $("#av").textContent = (ME.displayName || "U")[0].toUpperCase();
-  renderHome(); renderTasks(); renderRefer();
-  if (!$("#v-wallet").contains(document.activeElement)) renderWallet();
+  renderHome(); renderTasks(); updateGame(); renderWallet(); renderRefer();
 }
 
-function activity(n) {
-  if (!ME.history.length) return `<div class="empty mut">No activity yet. Verify your first channel to start earning.</div>`;
-  return `<div class="list">` + ME.history.slice(0, n).map((h) => `<div class="it">
-    <div class="ic ${h.a >= 0 ? "in" : "out"}">${h.a >= 0 ? ICON.down : ICON.up}</div>
-    <div style="min-width:0"><b>${esc(h.n)}</b><span>${when(h.t)}</span></div>
-    <div class="amt ${h.a >= 0 ? "p" : "m"}">${h.a >= 0 ? "+" : "−"}${inr(Math.abs(h.a))}</div></div>`).join("") + `</div>`;
+function activityHTML(n) {
+  if (!ME.history.length) return `<div class="empty mut">No activity yet. Finish your first task to start earning.</div>`;
+  return ME.history.slice(0, n).map((h) => `<div class="act-it">
+      <div class="ic ${h.a >= 0 ? "in" : "out"}">${h.a >= 0 ? ICON.down : ICON.up}</div>
+      <div style="min-width:0"><b>${esc(h.n)}</b><span>${when(h.t)}</span></div>
+      <div class="amt ${h.a >= 0 ? "p" : "m"}">${h.a >= 0 ? "+" : "−"}${inr(Math.abs(h.a))}</div></div>`).join("");
 }
 
 function renderHome() {
   const total = Math.max(1, CFG.channels.length), n = ME.verified.length;
-  const circ = 2 * Math.PI * 34, off = circ * (1 - Math.min(n, total) / total);
-  const pend = WDS.filter((w) => w.status === "Pending");
+  const circ = 2 * Math.PI * 32, off = circ * (1 - Math.min(n, total) / total);
   const alerts = [];
   if (ME.balance >= CFG.minWd) alerts.push(["good", "You can withdraw now", "wallet"]);
-  else alerts.push(["info", `${inr(CFG.minWd - ME.balance)} more to unlock withdrawal`, "wallet"]);
-  if (n < total) alerts.push(["warn", `${total - n} channel task${total - n > 1 ? "s" : ""} left to verify`, "tasks"]);
-  if (pend.length) alerts.push(["warn", `${pend.length} withdrawal${pend.length > 1 ? "s" : ""} pending review`, "wallet"]);
+  else alerts.push(["info", `${inr(CFG.minWd - ME.balance)} more to unlock withdrawal`, "tasks"]);
+  if (n < total) alerts.push(["warn", `${total - n} channel task${total - n > 1 ? "s" : ""} left`, "tasks"]);
+  const pend = WDS.filter((w) => w.status === "Pending");
+  if (pend.length) alerts.push(["warn", `${pend.length} withdrawal pending review`, "wallet"]);
   if (ME.hasReferrer && !ME.referralRewarded) alerts.push(["info", "Finish all tasks so your inviter gets rewarded", "tasks"]);
 
   $("#v-home").innerHTML = `
     <div class="hero">
-      <div class="label" style="opacity:.75">Available balance</div>
+      <div class="lbl">Available balance</div>
       <div class="big">${inr(ME.balance)}</div>
       <div class="sub">Minimum withdrawal ${inr(CFG.minWd)} · paid to UPI</div>
-      <div class="actions">
-        <button class="btn dark" data-tab="wallet">Withdraw</button>
-        <button class="btn glass" data-tab="refer">Invite friends</button>
+      <div class="row">
+        <button class="btn dark" data-act="withdraw">Withdraw</button>
+        <button class="btn glass" data-tab="game">Play Mines</button>
       </div>
     </div>
-    <div class="grid stats" style="margin-top:16px">
-      <div class="stat"><b>${inr(ME.totalEarned)}</b><span>Total earned</span></div>
+    <div class="stats">
+      <div class="stat"><b>${inr(ME.totalEarned)}</b><span>Earned</span></div>
       <div class="stat"><b>${ME.totalRefers}</b><span>Referrals</span></div>
       <div class="stat"><b>${inr(ME.totalWithdrawn)}</b><span>Withdrawn</span></div>
     </div>
-    <div class="grid two" style="margin-top:16px">
-      <div>
-        <div class="sec" style="margin-top:6px"><h2>Alerts</h2></div>
-        <div class="alerts">${alerts.map(([t, m, g]) => `<div class="alert ${t}" ${g ? `data-go="${g}"` : ""}><i></i><span>${esc(m)}</span>${g ? `<span class="go">Open →</span>` : ""}</div>`).join("")}</div>
-        <div class="sec"><h2>Recent activity</h2></div>
-        <div class="card">${activity(6)}</div>
-      </div>
-      <div>
-        <div class="sec" style="margin-top:6px"><h2>Task progress</h2></div>
-        <div class="card prog">
-          <div class="ring"><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="34"/>
-            <circle class="fg" cx="42" cy="42" r="34" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg><b>${n}/${total}</b></div>
-          <div style="flex:1;min-width:0">
-            <h3 style="font-size:17px;font-weight:800">${n >= total ? "All channels verified" : "Join channels to earn"}</h3>
-            <p class="mut" style="margin-top:6px">Up to ${inr(CFG.reward.channel * total)} from channel tasks.</p>
-            <button class="btn sm" style="margin-top:14px" data-tab="tasks">${n >= total ? "View tasks" : "Continue tasks"}</button>
-          </div>
-        </div>
-      </div>
-    </div>`;
+    <div class="alerts">${alerts.map(([t, m, g]) => `<div class="alert ${t}" data-go="${g}"><i></i><span>${esc(m)}</span><span class="chev">${ICON.arrow}</span></div>`).join("")}</div>
+    <div class="sec"><h3>Task progress</h3><span>${n} of ${total}</span></div>
+    <div class="card prog">
+      <div class="ring"><svg viewBox="0 0 76 76"><circle class="bg" cx="38" cy="38" r="32"/>
+        <circle class="fg" cx="38" cy="38" r="32" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg><b>${n}/${total}</b></div>
+      <div style="flex:1;min-width:0"><h3>${n >= total ? "All channels done" : "Join channels to earn"}</h3>
+        <p class="mut" style="margin-top:4px">Up to ${inr(CFG.reward.channel * total)} from channels.</p>
+        <button class="btn sm" style="margin-top:12px" data-tab="tasks">${n >= total ? "View tasks" : "Continue"}</button></div>
+    </div>
+    <div class="sec"><h3>Recent activity</h3></div>
+    <div class="card">${activityHTML(5)}</div>`;
 }
 
 function renderTasks() {
   const total = Math.max(1, CFG.channels.length), n = ME.verified.length;
   const cards = CFG.channels.map((c) => {
     const done = ME.verified.includes(c.id), busy = BUSY[c.id];
-    if (done) return `<div class="card task done">
-        <div class="top"><div class="logo">✓</div><div style="min-width:0"><b>${esc(c.name)}</b><div class="meta">Verified · ${inr(CFG.reward.channel)} credited</div></div>
-        <span class="badge done">Done</span></div></div>`;
-    return `<div class="card task">
-      <div class="top"><div class="logo">${esc(c.name.charAt(0).toUpperCase())}</div>
-        <div style="min-width:0"><b>${esc(c.name)}</b><div class="meta">Join the channel, then verify</div></div>
-        <span class="badge todo">+${inr(CFG.reward.channel)}</span></div>
-      <div class="steps"><span class="on">1 · Join channel</span><span>2 · Verify</span></div>
-      <div class="btns">
-        <a class="btn ghost sm" href="${esc(c.url)}" target="_blank" rel="noopener">Open channel ${ICON.ext}</a>
-        <button class="btn sm" data-verify="${c.id}" ${busy ? "disabled" : ""}>${busy ? "Checking…" : "Verify"}</button>
-      </div></div>`;
+    return `<div class="card">
+      <div class="task ${done ? "done" : ""}">
+        <div class="logo">${esc(c.name.charAt(0).toUpperCase())}</div>
+        <div style="min-width:0"><b>${esc(c.name)}</b>
+          <div class="sub">${done ? `Verified · ${inr(CFG.reward.channel)} credited` : `Earn ${inr(CFG.reward.channel)}`}</div></div>
+        ${done ? `<span class="done-tag">Done</span>` : `<span class="pill pending">+${inr(CFG.reward.channel)}</span>`}
+      </div>
+      ${done ? "" : `<div class="steps"><span class="on">1 · Join</span><span>2 · Verify</span></div>
+        <div class="act">
+          <button class="btn ghost sm" style="flex:1" data-join="${c.id}">Open channel</button>
+          <button class="btn" style="flex:1" data-verify="${c.id}" ${busy ? "disabled" : ""}>${busy ? "Checking…" : "Verify"}</button>
+        </div>`}
+    </div>`;
   }).join("");
 
   $("#v-tasks").innerHTML = `
-    <div class="sec" style="margin-top:6px"><h2>Channel tasks</h2><span>${n} of ${total} verified</span></div>
-    <div class="card" style="margin-bottom:16px">
-      <p class="mut">Earn <b style="color:var(--wh)">${inr(CFG.reward.channel)}</b> for every channel. We check your membership directly with Telegram. Joining is required, and typing a username is not enough.</p>
+    <div class="sec" style="margin-top:14px"><h3>Channel tasks</h3><span>${n}/${total} done</span></div>
+    <div class="card">
+      <p class="mut">Join each channel, then tap <b>Verify</b>. We check your Telegram account directly, so typing a username does not work.</p>
       <div class="bar"><i style="width:${Math.round(n / total * 100)}%"></i></div>
     </div>
-    <div class="tasks">${cards || `<div class="card empty mut">No channels yet. The admin will add them soon.</div>`}</div>`;
+    <div class="stack" style="margin-top:10px">${cards || `<div class="card empty mut">No channels yet. The admin will add them soon.</div>`}</div>
+    <p class="tip">Left a channel? Verification fails until you rejoin.</p>`;
 }
 
+/* ===== MINES GAME ===== */
+function renderGameShell() {
+  if ($("#gBoard")) return;
+  $("#v-game").innerHTML = `
+    <div class="game-hero">
+      <div class="lbl">MINES · 4×4 BOARD · 3 MINES</div>
+      <div class="mult" id="gMult">1.00x</div>
+      <div class="pot" id="gPot"></div>
+    </div>
+    <div class="board" id="gBoard"></div>
+    <div class="card game-bet">
+      <label>Bet amount</label>
+      <div class="row" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center">
+        <input class="field" id="gBet" type="number" inputmode="decimal" value="10">
+        <button class="btn ghost sm" type="button" data-bmax>Max</button>
+      </div>
+      <div class="chips">${[1, 5, 10, 50].map((v) => `<button class="chip" type="button" data-bchip="${v}">₹${v}</button>`).join("")}</div>
+    </div>
+    <div class="game-actions"><button class="btn" id="gAct" data-act="gStart">Start game</button></div>
+    <div class="game-status" id="gStatus"></div>
+    <p class="odds" id="gOdds"></p>`;
+  $("#gOdds").textContent = `Minimum bet ${inr(CFG.game.minBet)}. Win chance per round ${pct(CFG.game.winChance)}. Losing a round loses the bet. Play responsibly.`;
+}
+
+function updateGame() {
+  renderGameShell();
+  const g = G, active = !!g && g.status === "active";
+  $("#gMult").textContent = (g ? g.mult : 1).toFixed(2) + "x";
+  $("#gPot").textContent = active && g.picks.length ? `Cash out now: ${inr(money(g.bet * g.mult))}` : (active ? "Open a tile" : "Set a bet and start");
+
+  $("#gBoard").innerHTML = Array.from({ length: 16 }, (_, i) => {
+    const picked = !!g && g.picks.includes(i), mine = !!g && !!g.mines && g.mines.includes(i) && !picked;
+    let cls = "tile", txt = "";
+    if (picked) { cls += " safe"; txt = "✦"; }
+    else if (mine) { cls += " mine"; txt = "✕"; }
+    else if (g && !active) cls += " dim";
+    const disabled = !active || picked || mine;
+    return `<button class="${cls}" data-tile="${i}" ${disabled ? "disabled" : ""}>${txt}</button>`;
+  }).join("");
+
+  const act = $("#gAct");
+  if (active && g.picks.length) { act.textContent = `Cash out ${inr(money(g.bet * g.mult))}`; act.dataset.act = "gCash"; act.className = "btn grn"; act.disabled = false; }
+  else if (active) { act.textContent = "Pick a tile"; act.dataset.act = ""; act.className = "btn ghost"; act.disabled = true; }
+  else { act.textContent = `Start game · ${inr(betValue())}`; act.dataset.act = "gStart"; act.className = "btn"; act.disabled = false; }
+
+  const st = $("#gStatus");
+  st.textContent = g && g.msg ? g.msg : "";
+  st.className = "game-status " + (g && g.status === "cashed" ? "win" : g && g.status === "lost" ? "lose" : "");
+}
+
+const betValue = () => money($("#gBet")?.value);
+
+async function gStart() {
+  const bet = betValue();
+  if (!(bet >= CFG.game.minBet)) return toast(`Minimum bet is ${inr(CFG.game.minBet)}`, "err");
+  if (bet > ME.balance) return toast("Not enough balance", "err");
+  try {
+    const r = await api("/game/start", { bet });
+    G = { id: r.game.id, bet: r.game.bet, picks: [], mult: 1, status: "active", mines: null, msg: "" };
+    tap(); updateGame(); load(true);
+  } catch (e) { haptic("error"); toast(e.message, "err"); }
+}
+
+async function gReveal(i) {
+  if (!G || G.status !== "active" || G.busy) return;
+  G.busy = true;
+  try {
+    const r = await api("/game/reveal", { gameId: G.id, tile: i });
+    if (r.lost) {
+      G.status = "lost"; G.mines = r.mines; G.msg = `Mine hit. You lost ${inr(G.bet)}`;
+      haptic("error");
+    } else if (r.cashed) {
+      G.picks.push(i); G.mult = r.mult; G.status = "cashed"; G.mines = r.mines; G.payout = r.payout;
+      G.msg = `Board cleared! You won ${inr(r.payout)}`;
+      haptic("success"); floatText("+" + inr(r.payout - G.bet));
+    } else {
+      G.picks.push(i); G.mult = r.mult; tap();
+    }
+    updateGame();
+    if (G.status !== "active") load(true);
+  } catch (e) { haptic("error"); toast(e.message, "err"); }
+  G.busy = false;
+}
+
+async function gCash() {
+  if (!G || G.status !== "active") return;
+  try {
+    const r = await api("/game/cashout", { gameId: G.id });
+    G.status = "cashed"; G.mines = r.mines; G.mult = r.mult; G.payout = r.payout;
+    G.msg = `Cashed out ${inr(r.payout)} at ${r.mult}x`;
+    haptic("success"); floatText("+" + inr(r.payout - G.bet));
+    updateGame(); load(true);
+  } catch (e) { haptic("error"); toast(e.message, "err"); }
+}
+
+function renderHomeBalanceNote() {}
+
+/* ===== WALLET ===== */
 function renderWallet() {
   const can = ME.balance >= CFG.minWd;
-  const hist = WDS.map((w) => `<div class="it">
-      <div class="ic yel">${ICON.up}</div>
+  const hist = WDS.map((w) => `<div class="wd">
+      <div class="ico">${ICON.up}</div>
       <div style="min-width:0"><b>${inr(w.amount)} → ${esc(w.upi)}</b><span>${when(w.at)}</span></div>
-      <span class="badge ${esc(String(w.status).toLowerCase()) === "paid" ? "done" : "todo"}">${esc(w.status)}</span></div>`).join("");
+      <span class="pill ${esc(String(w.status).toLowerCase())}">${esc(w.status)}</span></div>`).join("");
 
   $("#v-wallet").innerHTML = `
     <div class="hero">
-      <div class="label" style="opacity:.75">Wallet balance</div>
+      <div class="lbl">Wallet balance</div>
       <div class="big">${inr(ME.balance)}</div>
       <div class="sub">Earned ${inr(ME.totalEarned)} · Withdrawn ${inr(ME.totalWithdrawn)}</div>
+      <div class="row"><button class="btn dark" data-act="withdraw" ${can ? "" : "disabled"}>${can ? "Withdraw to UPI" : `Need ${inr(CFG.minWd - ME.balance)} more`}</button></div>
     </div>
-    <div class="grid two" style="margin-top:16px">
-      <div class="card">
-        <h3 style="font-size:18px;font-weight:800">Withdraw to UPI</h3>
-        ${can ? `<p class="mut" style="margin-top:6px">Requests are reviewed and paid manually.</p>
-        <form id="wdForm" class="form">
-          <label>UPI ID</label>
-          <input class="field" id="upi" placeholder="name@okbank" autocapitalize="off" autocomplete="off" required>
-          <label>Amount</label>
-          <input class="field" id="amt" type="number" inputmode="numeric" min="${CFG.minWd}" max="${ME.balance}" value="${ME.balance}" required>
-          <div class="chips">
-            <button type="button" class="chip" data-chip="${CFG.minWd}">${inr(CFG.minWd)}</button>
-            <button type="button" class="chip on" data-chip="${ME.balance}">All ${inr(ME.balance)}</button>
-          </div>
-          <button class="btn block" id="wdBtn" type="submit">Request withdrawal</button>
-        </form>`
-        : `<p class="mut" style="margin-top:6px">Earn <b style="color:var(--wh)">${inr(CFG.minWd - ME.balance)}</b> more to unlock withdrawals.</p>
-           <div class="bar"><i style="width:${Math.min(100, ME.balance / CFG.minWd * 100)}%"></i></div>`}
-      </div>
-      <div class="card">
-        <h3 style="font-size:18px;font-weight:800">Withdrawals</h3>
-        <div class="list" style="margin-top:6px">${hist || `<div class="empty mut">No requests yet.</div>`}</div>
-      </div>
-    </div>`;
+    <div class="sec"><h3>Unlock progress</h3><span>min ${inr(CFG.minWd)}</span></div>
+    <div class="card"><div class="bar" style="margin-top:0"><i style="width:${Math.min(100, ME.balance / CFG.minWd * 100)}%"></i></div>
+      <p class="mut" style="margin-top:10px">${can ? "Requests are reviewed and paid manually to your UPI." : `Earn ${inr(CFG.minWd - ME.balance)} more to request a withdrawal.`}</p></div>
+    <div class="sec"><h3>Withdrawals</h3></div>
+    <div class="card">${hist || `<div class="empty mut">No withdrawal requests yet.</div>`}</div>`;
 }
 
-function refLink() { return `${location.origin}${location.pathname.replace(/[^/]*$/, "")}?ref=${ME.refCode}`; }
+/* ===== SHEET ===== */
+function openSheet(html) {
+  closeSheet();
+  document.body.insertAdjacentHTML("beforeend", `<div class="scrim" data-close></div><div class="sheet" id="sheet"><div class="grab"></div>${html}</div>`);
+}
+function closeSheet() { document.querySelectorAll(".scrim,#sheet").forEach((n) => n.remove()); }
+
+function openWithdraw() {
+  if (ME.balance < CFG.minWd) return toast(`Earn ${inr(CFG.minWd - ME.balance)} more first`, "err");
+  openSheet(`
+    <h3>Withdraw</h3>
+    <p class="mut" style="margin-top:4px">Available ${inr(ME.balance)}. Requests are reviewed and paid to your UPI.</p>
+    <div class="form">
+      <label>UPI ID</label>
+      <input class="field" id="sUpi" placeholder="name@okbank" autocapitalize="off" autocomplete="off">
+      <label>Amount</label>
+      <input class="field" id="sAmt" type="number" inputmode="decimal" min="${CFG.minWd}" max="${ME.balance}" value="${ME.balance}">
+      <div class="chips">
+        <button class="chip" type="button" data-chip="${CFG.minWd}">${inr(CFG.minWd)}</button>
+        <button class="chip on" type="button" data-chip="${ME.balance}">All ${inr(ME.balance)}</button>
+      </div>
+    </div>
+    <button class="btn" id="sSubmit" style="width:100%;margin-top:22px" data-act="submitWd">Request withdrawal</button>`);
+}
+
+async function submitWd() {
+  const upi = $("#sUpi").value.trim();
+  const amount = money($("#sAmt").value);
+  if (!/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/.test(upi)) return toast("Enter a valid UPI ID, like name@okbank", "err");
+  if (!(amount >= CFG.minWd)) return toast(`Minimum withdrawal is ${inr(CFG.minWd)}`, "err");
+  if (amount > ME.balance) return toast("Amount is more than your balance", "err");
+  const b = $("#sSubmit"); b.disabled = true;
+  try {
+    await api("/withdraw", { upi, amount });
+    haptic("success"); toast("Request sent. Status: Pending", "ok");
+    closeSheet(); setTab("wallet");
+  } catch (e) { haptic("error"); toast(e.message, "err"); b.disabled = false; }
+  load(true);
+}
+
+/* ===== REFER ===== */
+const refLink = () => `https://t.me/${CFG.botUsername}?startapp=${ME.refCode}`;
 function renderRefer() {
-  const link = refLink();
-  const msg = encodeURIComponent(`Join Refer & Earn and earn real rewards! ${link}`);
   $("#v-refer").innerHTML = `
-    <div class="grid two" style="margin-top:6px">
-      <div class="hero">
-        <div class="label" style="opacity:.75">Your referral code</div>
-        <div class="big" style="font-size:44px;letter-spacing:6px">${esc(ME.refCode)}</div>
-        <div class="sub">${ME.totalRefers} friends joined · earn ${inr(CFG.reward.referral)} each</div>
-      </div>
-      <div class="card">
-        <h3 style="font-size:18px;font-weight:800">Invite link</h3>
-        <div style="display:flex;gap:10px;margin-top:14px">
-          <input class="field" id="rlink" readonly value="${esc(link)}" style="font-size:13px">
-          <button class="btn sm" id="cp" style="height:54px;width:54px;padding:0">${ICON.copy}</button>
-        </div>
-        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
-          <a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${msg}">WhatsApp</a>
-          <a class="btn ghost sm" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join Refer & Earn!")}">Telegram</a>
-        </div>
+    <div class="sec" style="margin-top:14px"><h3>Invite friends</h3></div>
+    <div class="card code-card">
+      <div class="lbl">Your referral code</div>
+      <div class="code">${esc(ME.refCode)}</div>
+      <div class="mut"><b>${ME.totalRefers}</b> friends joined · earn <b>${inr(CFG.reward.referral)}</b> each</div>
+      <div style="display:flex;gap:10px;margin-top:18px">
+        <button class="btn" data-share style="flex:1">${ICON.share} Share</button>
+        <button class="btn ghost" data-copy style="flex:none;width:52px;padding:0">${ICON.copy}</button>
       </div>
     </div>
-    <div class="sec"><h2>How it works</h2></div>
-    <div class="grid stats">
-      <div class="stat"><b>1</b><span>Friend registers with your link and logs in with Telegram</span></div>
-      <div class="stat"><b>2</b><span>They join and verify all channels</span></div>
-      <div class="stat"><b>${inr(CFG.reward.referral)}</b><span>Added to your wallet automatically</span></div>
-    </div>`;
+    <div class="sec"><h3>How it works</h3></div>
+    <div class="card"><div class="steps2">
+      <div><i>1</i><span>Share your link. Friends open it from Telegram.</span></div>
+      <div><i>2</i><span>They join every channel and verify.</span></div>
+      <div><i>3</i><span>You get ${inr(CFG.reward.referral)} added to your wallet automatically.</span></div>
+    </div></div>`;
+}
+function shareLink() {
+  const url = `https://t.me/share/url?url=${encodeURIComponent(refLink())}&text=${encodeURIComponent("Join Refer & Earn and start earning!")}`;
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank", "noopener");
+}
+async function copyLink() {
+  try { await navigator.clipboard.writeText(refLink()); toast("Link copied", "ok"); }
+  catch { toast("Could not copy. Long-press to copy.", "err"); }
 }
 
-/* ===== ACTIONS ===== */
+/* ===== TASKS ===== */
 async function verify(id) {
   if (BUSY[id]) return;
   BUSY[id] = true; renderTasks();
   try {
     await api("/claim", { ch: id });
-    toast(`+${inr(CFG.reward.channel)} credited ✅`, "ok");
-    floatText(`+${inr(CFG.reward.channel)}`);
-  } catch (e) { toast(e.message, "err"); }
+    haptic("success"); toast(`+${inr(CFG.reward.channel)} added to your wallet`, "ok");
+    floatText("+" + inr(CFG.reward.channel));
+  } catch (e) { haptic("error"); toast(e.message, "err"); }
   BUSY[id] = false;
   load(true);
 }
 
-async function onWithdraw(e) {
-  e.preventDefault();
-  const b = $("#wdBtn"); b.disabled = true;
-  const upi = $("#upi").value.trim();
-  const amount = Math.floor(Number($("#amt").value));
-  try {
-    if (!/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/.test(upi)) throw new Error("Enter a valid UPI ID, like name@okbank");
-    if (!(amount >= CFG.minWd)) throw new Error(`Minimum withdrawal is ${inr(CFG.minWd)}`);
-    if (amount > ME.balance) throw new Error("Amount is more than your balance");
-    await api("/withdraw", { upi, amount });
-    toast("Withdrawal requested. Status: Pending ✅", "ok");
-  } catch (err) { toast(err.message, "err"); }
-  b.disabled = false;
-  load(true);
-}
+/* ===== NAVIGATION ===== */
+const TABS = [["home", "Home", "home"], ["tasks", "Tasks", "tasks"], ["game", "Mines", "game"], ["wallet", "Wallet", "wallet"], ["refer", "Refer", "gift"]];
+$("#dock").innerHTML = TABS.map(([k, l, ic]) => `<button data-tab="${k}" class="${k === "home" ? "on" : ""}">${ICON[ic]}<span>${l}</span></button>`).join("");
 
 function setTab(t) {
+  if (TAB !== t) { try { tg?.HapticFeedback?.selectionChanged(); } catch {} }
   TAB = t;
-  document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === t && b.closest("aside,nav") !== null));
+  document.querySelectorAll("#dock button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + t));
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* ===== EVENTS ===== */
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-tab],[data-verify],[data-chip],[data-logout],[data-go],#cp");
+  const t = e.target.closest("[data-tab],[data-go],[data-act],[data-join],[data-verify],[data-chip],[data-bchip],[data-bmax],[data-tile],[data-copy],[data-share],[data-close]");
   if (!t || t.disabled) return;
   const d = t.dataset;
   if (d.tab) return setTab(d.tab);
   if (d.go) return setTab(d.go);
+  if (d.close !== undefined) return closeSheet();
+  if (d.tile !== undefined) return gReveal(Number(d.tile));
+  if (d.bchip) { $("#gBet").value = d.bchip; return tap(); }
+  if (d.bmax !== undefined) { $("#gBet").value = Math.floor(ME.balance); return tap(); }
+  if (d.act === "withdraw") return openWithdraw();
+  if (d.act === "submitWd") return submitWd();
+  if (d.act === "gStart") return gStart();
+  if (d.act === "gCash") return gCash();
+  if (d.join) { const c = CFG.channels.find((x) => x.id === Number(d.join)); if (c) openLink(c.url); return; }
   if (d.verify) return verify(Number(d.verify));
-  if (d.logout !== undefined) { localStorage.removeItem(KEY); ME = null; location.reload(); return; }
   if (d.chip) {
-    $("#amt").value = d.chip;
+    $("#sAmt").value = d.chip;
     document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === t));
     return;
   }
-  if (t.id === "cp") {
-    navigator.clipboard.writeText(refLink()).then(() => toast("Link copied ✅", "ok"), () => { $("#rlink").select(); document.execCommand("copy"); toast("Link copied ✅", "ok"); });
-  }
+  if (d.copy !== undefined) return copyLink();
+  if (d.share !== undefined) return shareLink();
 });
-document.addEventListener("submit", (e) => { if (e.target.id === "wdForm") onWithdraw(e); });
 
 /* ===== BOOT ===== */
-async function boot() {
-  if (configured()) {
-    try { CFG = { ...CFG, ...(await (await fetch(WORKER.replace(/\/$/, "") + "/config")).json()) }; } catch {}
+function boot() {
+  if (tg) {
+    tg.ready(); tg.expand();
+    try { tg.setHeaderColor("#0f0a0a"); tg.setBackgroundColor("#0f0a0a"); } catch {}
   }
-  if (!configured()) return showLogin("Setup needed: functions URL is not set in index-v2.html");
-  if (localStorage.getItem(KEY)) load(); else showLogin();
-  setInterval(() => { if (!document.hidden && ME) load(true); }, 25000);
+  if (!tg || !tg.initData) { $("#boot").classList.add("hidden"); $("#gate").classList.remove("hidden"); return; }
+  if (!configured()) return showError("Server URL is not set. Admin needs to add the Functions URL.");
+  load();
+  setInterval(() => { if (!document.hidden && ME) load(true); }, 30000);
 }
 boot();
 </script>
