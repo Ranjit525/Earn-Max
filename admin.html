@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#060914">
+<title>Admin Panel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="wrap">
+  <div class="brand"><div class="logo">🛡️</div><h1>Admin Panel</h1></div>
+  <div class="glass">
+    <form id="loginForm">
+      <label>Admin Passcode</label>
+      <input id="pass" type="password" autocomplete="current-password" required>
+      <button class="btn" id="loginBtn">Unlock</button>
+    </form>
+  </div>
+</div>
+
+<div id="panel" class="admin hidden">
+  <div class="row" style="padding:6px 4px"><h2 style="margin:0">🛡️ Admin</h2><button class="btn small ghost" id="out">Logout</button></div>
+  <div class="stats" id="stats"></div>
+  <div class="glass">
+    <div class="seg"><button id="tU" class="on">Users</button><button id="tW">Withdrawals</button></div>
+    <input id="search" placeholder="Search…" style="margin-bottom:10px">
+    <div class="tablewrap" id="tbl"></div>
+  </div>
+</div>
+<div id="errbox" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#7a0019;color:#fff;font:13px system-ui;padding:10px;white-space:pre-wrap"></div>
+<script>
+(function(){
+  function show(t){var b=document.getElementById("errbox");b.style.display="block";b.textContent+=t+"\n";}
+  window.addEventListener("error",function(e){show("Error: "+(e.message||"script failed to load"));});
+  window.addEventListener("unhandledrejection",function(e){show("Error: "+(e.reason&&e.reason.message||e.reason));});
+  setTimeout(function(){if(!window.__loaded)show("App script did not start. Possible reasons: old file on GitHub, no internet, or blocked Google/Firebase scripts.");},4000);
+})();
+</script>
+<script type="module">
+window.__loaded = true;
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  collection, query, orderBy, onSnapshot, doc, runTransaction, serverTimestamp, arrayUnion
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// ===== CONFIG =====
+// Firebase web config (public keys - safe to host on GitHub Pages)
+const firebaseConfig = {
+  apiKey: "AIzaSyBCQ09wowa8FmDfh2Vh5DjcuCf7cIstQGw",
+  authDomain: "earn-app-7e02b.firebaseapp.com",
+  projectId: "earn-app-7e02b",
+  storageBucket: "earn-app-7e02b.firebasestorage.app",
+  messagingSenderId: "720602880636",
+  appId: "1:720602880636:web:117ad01d2e7a3744c0c7f9"
+};
+const ADMIN_EMAIL = "mahazord@gmail.com";
+
+// Telegram verification backend (Cloudflare Worker) - filled after setup
+const WORKER_URL = "PASTE_WORKER_URL";      // e.g. https://referearn.yourname.workers.dev
+const BOT_USERNAME = "PASTE_BOT_USERNAME";  // without @, e.g. MyReferEarnBot
+
+// ===== HELPERS =====
+
+const isConfigured = !String(firebaseConfig.apiKey).startsWith("PASTE");
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const REWARD = { channel: 2, referral: 3 };
+const MIN_WD = 15;
+const CHANNELS = [
+  { id: 1, name: "Channel 1", url: "https://t.me/+KDlKzC3Z3oRhYzA1" },
+  { id: 2, name: "Channel 2", url: "https://t.me/+vXrRbWip1GNmZGE1" },
+  { id: 3, name: "Channel 3", url: "https://t.me/+_alsgZEfYkU3YWZl" }
+];
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = (n) => "₹" + (Number(n) || 0).toLocaleString("en-IN");
+
+function fmtDate(ts) {
+  const d = ts && ts.toDate ? ts.toDate() : ts ? new Date(ts) : null;
+  return d ? d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+}
+
+function toast(msg, type = "") {
+  let box = document.getElementById("toasts");
+  if (!box) { box = document.createElement("div"); box.id = "toasts"; document.body.appendChild(box); }
+  const t = document.createElement("div");
+  t.className = "toast " + type;
+  t.textContent = msg;
+  box.appendChild(t);
+  setTimeout(() => t.classList.add("out"), 3200);
+  setTimeout(() => t.remove(), 3700);
+}
+
+async function hashPw(pw, salt) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function randCode(n = 7) {
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const r = crypto.getRandomValues(new Uint8Array(n));
+  return [...r].map((x) => a[x % a.length]).join("");
+}
+
+function setupBanner() {
+  const d = document.createElement("div");
+  d.className = "glass warn";
+  d.style.margin = "16px";
+  d.innerHTML = "<b>Setup needed</b><br>Open <code>firebase-config.js</code> and paste your Firebase keys (see README.md, Step 1).";
+  document.body.prepend(d);
+}
+
+// ===== PAGE =====
+if (!isConfigured) setupBanner();
+
+let users = [], wds = [], tab = "users", unsubs = [];
+
+$("#loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const b = $("#loginBtn"); b.disabled = true;
+  try { await signInWithEmailAndPassword(auth, ADMIN_EMAIL, $("#pass").value); }
+  catch { toast("Wrong passcode", "err"); }
+  b.disabled = false;
+};
+$("#out").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, (user) => {
+  const ok = user && user.email === ADMIN_EMAIL;
+  $("#login").classList.toggle("hidden", !!ok);
+  $("#panel").classList.toggle("hidden", !ok);
+  unsubs.forEach((u) => u()); unsubs = [];
+  if (!ok) { if (user) signOut(auth); return; }
+  unsubs.push(onSnapshot(query(collection(db, "users"), orderBy("createdAt", "desc")),
+    (s) => { users = s.docs.map((d) => ({ id: d.id, ...d.data() })); draw(); },
+    (e) => toast("Users: " + e.message, "err")));
+  unsubs.push(onSnapshot(query(collection(db, "withdrawals"), orderBy("createdAt", "desc")),
+    (s) => { wds = s.docs.map((d) => ({ id: d.id, ...d.data() })); draw(); },
+    (e) => toast("Withdrawals: " + e.message, "err")));
+});
+
+$("#tU").onclick = () => setTab("users");
+$("#tW").onclick = () => setTab("wds");
+$("#search").oninput = draw;
+function setTab(t) {
+  tab = t;
+  $("#tU").classList.toggle("on", t === "users");
+  $("#tW").classList.toggle("on", t === "wds");
+  draw();
+}
+
+function draw() {
+  const q = $("#search").value.trim().toLowerCase();
+  const pending = wds.filter((w) => w.status === "Pending");
+  $("#stats").innerHTML = [
+    ["Users", users.length],
+    ["Total balances", inr(users.reduce((a, u) => a + (u.balance || 0), 0))],
+    ["Pending requests", pending.length],
+    ["Pending amount", inr(pending.reduce((a, w) => a + w.amount, 0))],
+    ["Paid out", inr(wds.filter((w) => w.status === "Paid").reduce((a, w) => a + w.amount, 0))]
+  ].map(([k, v]) => `<div class="glass"><div class="num">${v}</div><div class="mut">${k}</div></div>`).join("");
+
+  if (tab === "users") {
+    const rows = users.filter((u) => !q || JSON.stringify(u).toLowerCase().includes(q)).map((u) => {
+      const tg = (u.tg && u.tg.username ? u.tg.username : "–") + " | " + ["c1", "c2", "c3"].map((k) => (u.tasks && u.tasks[k] && u.tasks[k].verified ? "✔" : "✘")).join(" ");
+      return `<tr><td><b>${esc(u.displayName || u.username)}</b></td><td>${esc(u.refCode)}</td>
+        <td>${esc(u.referrerUser || "—")}</td><td>${esc(tg)}</td><td>${inr(u.balance)}</td>
+        <td>${u.totalRefers || 0}</td><td>${fmtDate(u.createdAt)}</td></tr>`;
+    }).join("");
+    $("#tbl").innerHTML = `<table><tr><th>Username</th><th>Referral Code</th><th>Referred By</th>
+      <th>Telegram | Ch1 Ch2 Ch3</th><th>Balance</th><th>Total Refers</th><th>Joined</th></tr>${rows}</table>`;
+  } else {
+    const rows = wds.filter((w) => !q || JSON.stringify(w).toLowerCase().includes(q)).map((w) => `
+      <tr><td><b>${esc(w.username)}</b></td><td>${esc(w.upi)}</td><td>${inr(w.amount)}</td>
+        <td><span class="pill ${esc(String(w.status).toLowerCase())}">${esc(w.status)}</span></td>
+        <td>${fmtDate(w.createdAt)}</td>
+        <td>${w.status === "Pending" ? `<div class="acts">
+          <button class="btn small ok2" data-id="${esc(w.id)}" data-s="Paid">Approve / Mark Paid</button>
+          <button class="btn small no2" data-id="${esc(w.id)}" data-s="Rejected">Reject / Refund</button></div>` : "—"}</td></tr>`).join("");
+    $("#tbl").innerHTML = `<table><tr><th>User</th><th>UPI ID</th><th>Amount</th><th>Status</th><th>Requested</th><th>Action</th></tr>${rows}</table>`;
+  }
+}
+
+$("#tbl").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-s]");
+  if (!b) return;
+  const status = b.dataset.s;
+  if (!confirm(status === "Paid" ? "Confirm you have PAID this UPI request?" : "Reject and refund the amount to the user?")) return;
+  b.disabled = true;
+  try {
+    await runTransaction(db, async (tx) => {
+      const wRef = doc(db, "withdrawals", b.dataset.id);
+      const w = await tx.get(wRef);
+      const wd = w.data();
+      if (wd.status !== "Pending") throw new Error("Already " + wd.status);
+      const uRef = doc(db, "users", wd.username);
+      const u = await tx.get(uRef);
+      if (status === "Rejected") tx.update(uRef, { balance: (u.data().balance || 0) + wd.amount,
+        history: arrayUnion({ t: Date.now(), a: wd.amount, n: "Withdrawal rejected - refunded", k: Math.random().toString(36).slice(2) }) });
+      else tx.update(uRef, { totalWithdrawn: (u.data().totalWithdrawn || 0) + wd.amount });
+      tx.update(wRef, { status, updatedAt: serverTimestamp() });
+    });
+    toast(status === "Paid" ? "Marked as paid ✅" : "Rejected & refunded ✅", "ok");
+  } catch (err) { toast(err.message, "err"); b.disabled = false; }
+});
+
+</script>
+</body>
+</html>

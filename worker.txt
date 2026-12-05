@@ -1,0 +1,246 @@
+// ============================================================
+//  Refer & Earn - secure backend (Cloudflare Worker, free plan)
+//  - verifies Telegram login + REAL channel membership (Bot API)
+//  - credits rewards / handles withdrawals atomically in Firestore
+// ============================================================
+const enc = new TextEncoder();
+const REWARD_CH = 2, REWARD_REF = 3, MIN_WD = 15, MAX_REFS = 50;
+
+export default {
+  async fetch(req, env) {
+    const cors = {
+      "access-control-allow-origin": env.ALLOWED_ORIGIN || "*",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-headers": "content-type"
+    };
+    const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "content-type": "application/json" } });
+    if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (req.method !== "POST") return out({ ok: true, service: "refer-earn" });
+    try {
+      const path = new URL(req.url).pathname;
+      const body = await req.json();
+      if (path === "/claim") return out(await claim(body, env));
+      if (path === "/withdraw") return out(await withdraw(body, env));
+      return out({ error: "Not found" }, 404);
+    } catch (e) {
+      if (!e.userMessage) console.error(e);
+      return out({ error: e.userMessage || "Server error: " + e.message }, e.status || 400);
+    }
+  }
+};
+
+function fail(msg, status = 400) { const e = new Error(msg); e.userMessage = msg; e.status = status; throw e; }
+function rand(n = 16) {
+  const a = "abcdefghijklmnopqrstuvwxyz0123456789";
+  return [...crypto.getRandomValues(new Uint8Array(n))].map((x) => a[x % a.length]).join("");
+}
+function safeEq(a, b) {
+  a = String(a); b = String(b);
+  if (a.length !== b.length) return false;
+  let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+/* ---------------- Firestore REST (signed in as the admin user) ---------------- */
+const BASE = (env) => `https://firestore.googleapis.com/v1/projects/${env.PROJECT_ID}/databases/(default)/documents`;
+const NAME = (env, p) => `projects/${env.PROJECT_ID}/databases/(default)/documents/${p}`;
+let tokenCache = { t: "", exp: 0 };
+
+async function adminToken(env) {
+  if (tokenCache.t && Date.now() < tokenCache.exp) return tokenCache.t;
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_API_KEY}`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD, returnSecureToken: true })
+  });
+  const j = await r.json();
+  if (!r.ok) fail("Server login failed: " + (j.error && j.error.message), 500);
+  tokenCache = { t: j.idToken, exp: Date.now() + 50 * 60 * 1000 };
+  return j.idToken;
+}
+
+async function fs(env, method, url, body) {
+  const r = await fetch(url, {
+    method,
+    headers: { authorization: "Bearer " + (await adminToken(env)), "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = new Error((j.error && j.error.message) || "Firestore error");
+    e.status = r.status; e.fsStatus = j.error && j.error.status; throw e;
+  }
+  return j;
+}
+
+function fromFs(v) {
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("mapValue" in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fromFs(x); return o; }
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromFs);
+  return null;
+}
+function toFs(x) {
+  if (x === null || x === undefined) return { nullValue: null };
+  if (x instanceof Date) return { timestampValue: x.toISOString() };
+  if (typeof x === "string") return { stringValue: x };
+  if (typeof x === "boolean") return { booleanValue: x };
+  if (typeof x === "number") return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
+  if (Array.isArray(x)) return { arrayValue: { values: x.map(toFs) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, toFs(v)])) } };
+}
+const fields = (o) => toFs(o).mapValue.fields;
+
+async function begin(env) { return (await fs(env, "POST", BASE(env) + ":beginTransaction", {})).transaction; }
+async function getDoc(env, path, tx) {
+  try {
+    const q = tx ? "?transaction=" + encodeURIComponent(tx) : "";
+    const d = await fs(env, "GET", `${BASE(env)}/${path}${q}`);
+    const o = {}; for (const [k, v] of Object.entries(d.fields || {})) o[k] = fromFs(v);
+    return o;
+  } catch (e) { if (e.status === 404) return null; throw e; }
+}
+const commit = (env, tx, writes) => fs(env, "POST", BASE(env) + ":commit", { transaction: tx, writes });
+
+const wCreate = (env, path, data) => ({ update: { name: NAME(env, path), fields: fields(data) }, currentDocument: { exists: false } });
+const wUpdate = (env, path, data, mask, transforms) => ({
+  update: { name: NAME(env, path), fields: fields(data) },
+  updateMask: { fieldPaths: mask }, updateTransforms: transforms, currentDocument: { exists: true }
+});
+const inc = (fieldPath, n) => ({ fieldPath, increment: { integerValue: String(n) } });
+const append = (fieldPath, items) => ({ fieldPath, appendMissingElements: { values: items.map(toFs) } });
+
+/* ---------------- auth helpers ---------------- */
+async function authUser(env, username, token) {
+  const u = String(username || "").toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(u) || !token) fail("Please login again", 401);
+  const c = await getDoc(env, `credentials/${u}`);
+  if (!c || !safeEq(c.hash, token)) fail("Session expired. Logout and login again.", 401);
+  return u;
+}
+
+async function verifyTg(d, env) {
+  if (!d || !d.hash || !d.id) fail("Connect Telegram first (Step 1)");
+  const { hash, ...rest } = d;
+  const str = Object.keys(rest).sort().map((k) => `${k}=${rest[k]}`).join("\n");
+  const secret = await crypto.subtle.digest("SHA-256", enc.encode(env.BOT_TOKEN));
+  const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(str)));
+  const hex = [...sig].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (!safeEq(hex, hash)) fail("Telegram login invalid. Please connect again.");
+  if (Date.now() / 1000 - Number(rest.auth_date) > 86400) fail("Telegram session expired. Please connect again.");
+  return { id: String(rest.id), username: rest.username ? "@" + rest.username : "" };
+}
+
+async function isMember(env, chat, tgId) {
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(chat)}&user_id=${tgId}`);
+  const j = await r.json();
+  if (!j.ok) {
+    console.error(j);
+    fail("Could not verify: " + (j.description || "bot error") + " (admin: bot must be admin of the channel)");
+  }
+  const s = j.result.status;
+  return s === "creator" || s === "administrator" || s === "member" || (s === "restricted" && j.result.is_member === true);
+}
+
+/* ---------------- claim a channel reward ---------------- */
+async function claim(b, env) {
+  const u = await authUser(env, b.username, b.token);
+  const ch = Number(b.ch);
+  if (![1, 2, 3].includes(ch)) fail("Invalid channel");
+  const tg = await verifyTg(b.tg, env);
+  const chat = String(env.CHANNEL_IDS || "").split(",").map((s) => s.trim())[ch - 1];
+  if (!chat) fail("Channel is not configured on the server");
+
+  if (!(await isMember(env, chat, tg.id)))
+    fail("You have not joined this channel yet. Join it first, then tap Verify.");
+
+  const key = "c" + ch;
+  let done = false;
+  for (let i = 0; i < 3 && !done; i++) {
+    try {
+      const tx = await begin(env);
+      const me = await getDoc(env, `users/${u}`, tx);
+      if (!me) fail("User not found");
+      if (me.tasks && me.tasks[key] && me.tasks[key].verified) fail("You already claimed this channel");
+      if (me.tg && me.tg.id && me.tg.id !== tg.id) fail("This account is linked to a different Telegram account");
+      const link = await getDoc(env, `tglinks/${tg.id}`, tx);
+      if (link && link.username !== u) fail("This Telegram account is already used on another account");
+
+      const writes = [];
+      if (!link) writes.push(wCreate(env, `tglinks/${tg.id}`, { username: u, at: Date.now() }));
+      writes.push(wCreate(env, `vclaims/${key}_${tg.id}`, { username: u, at: Date.now() }));
+      writes.push(wUpdate(env, `users/${u}`,
+        { tg: { id: tg.id, username: tg.username }, tasks: { [key]: { verified: true, tg: tg.username || "id:" + tg.id, at: Date.now() } } },
+        ["tg", "tasks." + key],
+        [inc("balance", REWARD_CH), inc("totalEarned", REWARD_CH),
+         append("history", [{ t: Date.now(), a: REWARD_CH, n: `Channel ${ch} joined`, k: rand(6) }])]));
+      await commit(env, tx, writes);
+      done = true;
+    } catch (e) {
+      if (e.userMessage) throw e;
+      if (e.fsStatus === "ALREADY_EXISTS" || e.fsStatus === "FAILED_PRECONDITION")
+        fail("This Telegram account has already claimed this channel");
+      if (e.fsStatus === "ABORTED" && i < 2) continue;
+      throw e;
+    }
+  }
+  if (!done) fail("Server busy. Please try again.");
+
+  await maybeReferral(env, u).catch((e) => console.error("referral", e));
+  const after = await getDoc(env, `users/${u}`);
+  return { ok: true, balance: after.balance };
+}
+
+/* referral reward: only after the referred user verified all 3 channels */
+async function maybeReferral(env, u) {
+  const tx = await begin(env);
+  const me = await getDoc(env, `users/${u}`, tx);
+  const t = me.tasks || {};
+  if (!me.referrerUser || me.referralRewarded || me.referrerUser === u) return;
+  if (!(t.c1 && t.c1.verified && t.c2 && t.c2.verified && t.c3 && t.c3.verified)) return;
+  const ref = await getDoc(env, `users/${me.referrerUser}`, tx);
+  const bad = !ref || (ref.deviceId && ref.deviceId === me.deviceId) ||
+              (ref.tg && me.tg && ref.tg.id === me.tg.id) || (ref.totalRefers || 0) >= MAX_REFS;
+  const writes = [];
+  if (!bad) writes.push(wUpdate(env, `users/${me.referrerUser}`, { lastRefAt: Date.now() }, ["lastRefAt"],
+    [inc("balance", REWARD_REF), inc("totalEarned", REWARD_REF), inc("totalRefers", 1),
+     append("history", [{ t: Date.now(), a: REWARD_REF, n: `Referral: ${u} completed tasks`, k: rand(6) }])]));
+  writes.push(wUpdate(env, `users/${u}`, { referralRewarded: true }, ["referralRewarded"], []));
+  await commit(env, tx, writes);
+}
+
+/* ---------------- withdrawal ---------------- */
+async function withdraw(b, env) {
+  const u = await authUser(env, b.username, b.token);
+  const amount = Math.floor(Number(b.amount));
+  const upi = String(b.upi || "").trim();
+  if (!/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/.test(upi)) fail("Enter a valid UPI ID");
+  if (!(amount >= MIN_WD)) fail("Minimum withdrawal is ₹" + MIN_WD);
+
+  let id = "";
+  for (let i = 0; i < 3 && !id; i++) {
+    try {
+      const tx = await begin(env);
+      const me = await getDoc(env, `users/${u}`, tx);
+      if (!me) fail("User not found");
+      if (me.balance < amount) fail("Insufficient balance");
+      const wid = rand(20);
+      await commit(env, tx, [
+        wCreate(env, `withdrawals/${wid}`, { username: u, upi, amount, status: "Pending", createdAt: new Date(), updatedAt: new Date() }),
+        wUpdate(env, `users/${u}`, { lastWdAt: Date.now() }, ["lastWdAt"],
+          [inc("balance", -amount), append("wdIds", [wid]),
+           append("history", [{ t: Date.now(), a: -amount, n: "Withdrawal requested", k: rand(6) }])])
+      ]);
+      id = wid;
+    } catch (e) {
+      if (e.userMessage) throw e;
+      if (e.fsStatus === "ABORTED" && i < 2) continue;
+      throw e;
+    }
+  }
+  if (!id) fail("Server busy. Please try again.");
+  return { ok: true, id };
+}
