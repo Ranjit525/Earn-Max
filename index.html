@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060914">
+<title>Refer &amp; Earn</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- AUTH -->
+  <section id="auth">
+    <div class="brand"><div class="logo">💸</div><h1>Refer &amp; Earn</h1>
+      <p class="mut">Complete tasks, invite friends, withdraw to UPI</p></div>
+    <div id="refBanner" class="glass hidden"></div>
+    <div class="glass">
+      <div class="seg"><button id="tabLogin" class="on">Login</button><button id="tabReg">Register</button></div>
+      <form id="loginForm" autocomplete="on">
+        <label>Username</label><input id="lUser" autocomplete="username" autocapitalize="off" required>
+        <label>Password</label><input id="lPass" type="password" autocomplete="current-password" required>
+        <button class="btn" id="lBtn">Login</button>
+      </form>
+      <form id="regForm" class="hidden" autocomplete="on">
+        <label>Username (3-20 letters, numbers, _)</label><input id="rUser" autocomplete="username" autocapitalize="off" required>
+        <label>Mobile or Email (optional)</label><input id="rContact" autocomplete="tel">
+        <label>Password (min 6)</label><input id="rPass" type="password" autocomplete="new-password" required>
+        <label>Referral code (optional)</label><input id="rRef" autocapitalize="characters">
+        <button class="btn" id="rBtn">Create account</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <section id="app" class="hidden">
+    <div class="topbar"><div class="row" style="gap:10px"><div class="avatar" id="avatar">U</div><b id="hello"></b></div>
+      <button class="btn small ghost" id="logout">Logout</button></div>
+    <main>
+      <div id="v-home" class="view on"></div>
+      <div id="v-tasks" class="view"></div>
+      <div id="v-wallet" class="view"></div>
+      <div id="v-refer" class="view"></div>
+    </main>
+    <nav>
+      <button data-tab="home" class="on"><span>🏠</span>Home</button>
+      <button data-tab="tasks"><span>✅</span>Tasks</button>
+      <button data-tab="wallet"><span>👛</span>Wallet</button>
+      <button data-tab="refer"><span>🎁</span>Refer</button>
+    </nav>
+  </section>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  doc, getDoc, runTransaction, onSnapshot, collection, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ===== FIREBASE CONFIG =====
+// Firebase web config (public keys - safe to host on GitHub Pages)
+const firebaseConfig = {
+  apiKey: "AIzaSyBCQ09wowa8FmDfh2Vh5DjcuCf7cIstQGw",
+  authDomain: "earn-app-7e02b.firebaseapp.com",
+  projectId: "earn-app-7e02b",
+  storageBucket: "earn-app-7e02b.firebasestorage.app",
+  messagingSenderId: "720602880636",
+  appId: "1:720602880636:web:117ad01d2e7a3744c0c7f9"
+};
+
+// !!! CHANGE THIS to the same admin email you added in Firebase > Authentication > Users
+// (and used inside the Firestore rules). The Admin Passcode is that user's password.
+const ADMIN_EMAIL = "CHANGE_ME@gmail.com";
+
+// ===== SHARED HELPERS =====
+
+const isConfigured = !String(firebaseConfig.apiKey).startsWith("PASTE");
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const REWARD = { channel: 2, referral: 3 };
+const MIN_WD = 15;
+const CHANNELS = [
+  { id: 1, name: "Channel 1", url: "https://t.me/+KDlKzC3Z3oRhYzA1" },
+  { id: 2, name: "Channel 2", url: "https://t.me/+vXrRbWip1GNmZGE1" },
+  { id: 3, name: "Channel 3", url: "https://t.me/+_alsgZEfYkU3YWZl" }
+];
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = (n) => "₹" + (Number(n) || 0).toLocaleString("en-IN");
+
+function fmtDate(ts) {
+  const d = ts && ts.toDate ? ts.toDate() : ts ? new Date(ts) : null;
+  return d ? d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+}
+
+function toast(msg, type = "") {
+  let box = document.getElementById("toasts");
+  if (!box) { box = document.createElement("div"); box.id = "toasts"; document.body.appendChild(box); }
+  const t = document.createElement("div");
+  t.className = "toast " + type;
+  t.textContent = msg;
+  box.appendChild(t);
+  setTimeout(() => t.classList.add("out"), 3200);
+  setTimeout(() => t.remove(), 3700);
+}
+
+async function hashPw(pw, salt) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function randCode(n = 7) {
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const r = crypto.getRandomValues(new Uint8Array(n));
+  return [...r].map((x) => a[x % a.length]).join("");
+}
+
+function setupBanner() {
+  const d = document.createElement("div");
+  d.className = "glass warn";
+  d.style.margin = "16px";
+  d.innerHTML = "<b>Setup needed</b><br>Open <code>firebase-config.js</code> and paste your Firebase keys (see README.md, Step 1).";
+  document.body.prepend(d);
+}
+
+// ===== PAGE LOGIC =====
+if (!isConfigured) setupBanner();
+
+const USER_RE = /^[a-zA-Z0-9_]{3,20}$/;
+const TG_RE = /^[a-z0-9_]{5,32}$/;
+const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/;
+
+let uid = null;            // lowercase username = Firestore doc id
+let me = null;             // live user data
+let unsubMe = null;
+let wdUnsubs = [];
+let wdMap = {};            // withdrawalId -> data
+const taskState = {};      // channelId -> {phase:'idle'|'wait'|'ready', left}
+
+const deviceId = (() => {
+  let d = localStorage.getItem("re_dev");
+  if (!d) { d = randCode(16); localStorage.setItem("re_dev", d); }
+  return d;
+})();
+
+/* ---------- referral link capture ---------- */
+const urlRef = new URLSearchParams(location.search).get("ref");
+if (urlRef && /^[A-Za-z0-9]{4,12}$/.test(urlRef)) localStorage.setItem("re_ref", urlRef.toUpperCase());
+const savedRef = localStorage.getItem("re_ref") || "";
+
+/* ---------- auth UI ---------- */
+function authTab(login) {
+  $("#tabLogin").classList.toggle("on", login);
+  $("#tabReg").classList.toggle("on", !login);
+  $("#loginForm").classList.toggle("hidden", !login);
+  $("#regForm").classList.toggle("hidden", login);
+}
+$("#tabLogin").onclick = () => authTab(true);
+$("#tabReg").onclick = () => authTab(false);
+if (savedRef) {
+  $("#rRef").value = savedRef;
+  $("#refBanner").classList.remove("hidden");
+  $("#refBanner").innerHTML = `🎁 You were invited with code <b>${esc(savedRef)}</b>. Register to join!`;
+  authTab(false);
+}
+
+$("#regForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("#rBtn"); btn.disabled = true;
+  try {
+    const name = $("#rUser").value.trim();
+    const pass = $("#rPass").value;
+    const contact = $("#rContact").value.trim().slice(0, 60);
+    const refIn = $("#rRef").value.trim().toUpperCase();
+    if (!USER_RE.test(name)) throw new Error("Username: 3-20 letters, numbers or _");
+    if (pass.length < 6) throw new Error("Password must be at least 6 characters");
+    if (refIn && !/^[A-Z0-9]{4,12}$/.test(refIn)) throw new Error("Invalid referral code");
+    const id = name.toLowerCase();
+
+    let referrerUser = "";
+    if (refIn) {
+      const rc = await getDoc(doc(db, "refcodes", refIn));
+      if (!rc.exists()) throw new Error("Referral code not found");
+      referrerUser = rc.data().username;
+      if (referrerUser === id) throw new Error("You cannot refer yourself");
+    }
+
+    const salt = randCode(16);
+    const hash = await hashPw(pass, salt);
+    let created = false;
+    for (let i = 0; i < 6 && !created; i++) {
+      const code = randCode(7);
+      try {
+        await runTransaction(db, async (tx) => {
+          const cRef = doc(db, "credentials", id);
+          const codeRef = doc(db, "refcodes", code);
+          const [c, k] = [await tx.get(cRef), await tx.get(codeRef)];
+          if (c.exists()) throw new Error("USERNAME_TAKEN");
+          if (k.exists()) throw new Error("CODE_TAKEN");
+          tx.set(cRef, { hash, salt });
+          tx.set(codeRef, { username: id });
+          tx.set(doc(db, "users", id), {
+            username: id, displayName: name, contact, refCode: code,
+            referredBy: refIn, referrerUser, referralRewarded: false,
+            balance: 0, totalEarned: 0, totalRefers: 0, totalWithdrawn: 0,
+            tasks: {}, wdIds: [], deviceId, createdAt: serverTimestamp()
+          });
+        });
+        created = true;
+      } catch (err) {
+        if (err.message === "USERNAME_TAKEN") throw new Error("Username already taken");
+        if (err.message !== "CODE_TAKEN") throw err;
+      }
+    }
+    if (!created) throw new Error("Could not create account, try again");
+    localStorage.removeItem("re_ref");
+    localStorage.setItem("re_session", JSON.stringify({ u: id, h: hash }));
+    toast("Account created 🎉", "ok");
+    startApp(id);
+  } catch (err) { toast(err.message, "err"); }
+  btn.disabled = false;
+};
+
+$("#loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("#lBtn"); btn.disabled = true;
+  try {
+    const id = $("#lUser").value.trim().toLowerCase();
+    const pass = $("#lPass").value;
+    const c = USER_RE.test(id) ? await getDoc(doc(db, "credentials", id)) : null;
+    const bad = new Error("Invalid username or password");
+    if (!c || !c.exists()) throw bad;
+    const hash = await hashPw(pass, c.data().salt);
+    if (hash !== c.data().hash) throw bad;
+    localStorage.setItem("re_session", JSON.stringify({ u: id, h: hash }));
+    startApp(id);
+  } catch (err) { toast(err.message, "err"); }
+  btn.disabled = false;
+};
+
+$("#logout").onclick = () => {
+  localStorage.removeItem("re_session");
+  if (unsubMe) unsubMe();
+  wdUnsubs.forEach((u) => u()); wdUnsubs = []; wdMap = {};
+  uid = null; me = null;
+  $("#app").classList.add("hidden");
+  $("#auth").classList.remove("hidden");
+};
+
+/* ---------- session restore ---------- */
+async function restore() {
+  if (!isConfigured) return;
+  try {
+    const s = JSON.parse(localStorage.getItem("re_session") || "null");
+    if (!s) return;
+    const c = await getDoc(doc(db, "credentials", s.u));
+    if (c.exists() && c.data().hash === s.h) startApp(s.u);
+    else localStorage.removeItem("re_session");
+  } catch { /* offline: stay on login */ }
+}
+restore();
+
+/* ---------- app ---------- */
+function startApp(id) {
+  uid = id;
+  $("#auth").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  if (unsubMe) unsubMe();
+  unsubMe = onSnapshot(doc(db, "users", id), (snap) => {
+    if (!snap.exists()) return;
+    me = snap.data();
+    watchWithdrawals(me.wdIds || []);
+    render();
+  }, () => toast("Connection problem. Check internet.", "err"));
+}
+
+$$("nav button").forEach((b) => (b.onclick = () => {
+  $$("nav button").forEach((x) => x.classList.toggle("on", x === b));
+  $$(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + b.dataset.tab));
+  window.scrollTo({ top: 0 });
+}));
+function gotoTab(t) { $(`nav button[data-tab="${t}"]`).click(); }
+
+function verifiedCount() {
+  const t = me.tasks || {};
+  return CHANNELS.filter((c) => t["c" + c.id] && t["c" + c.id].verified).length;
+}
+
+function render() {
+  if (!me) return;
+  $("#hello").textContent = me.displayName;
+  $("#avatar").textContent = me.displayName[0].toUpperCase();
+  renderHome(); renderTasks(); renderWallet(); renderRefer();
+}
+
+function renderHome() {
+  const n = verifiedCount();
+  const pct = Math.round((n / 3) * 100);
+  let refNote = "";
+  if (me.referrerUser) {
+    refNote = me.referralRewarded
+      ? `<p class="mut">✅ Your inviter has been rewarded.</p>`
+      : `<p class="mut">Complete all 3 tasks to activate your account — your inviter gets ${inr(REWARD.referral)}.</p>`;
+  }
+  $("#v-home").innerHTML = `
+    <div class="glass bal"><div class="mut">Current Balance</div><div class="big">${inr(me.balance)}</div>
+      <button class="btn small" data-go="wallet">Withdraw</button></div>
+    <div class="grid">
+      <div class="glass"><div class="num">${inr(me.totalEarned)}</div><div class="mut">Total Earned</div></div>
+      <div class="glass"><div class="num">${me.totalRefers || 0}</div><div class="mut">Total Referrals</div></div>
+    </div>
+    <div class="glass"><div class="row"><h3>Task Progress</h3><span class="pill">${n}/3</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <p class="mut">Join 3 Telegram channels to earn ${inr(REWARD.channel * 3)}.</p>${refNote}
+      <button class="btn" data-go="tasks">${n === 3 ? "All tasks done ✓" : "Go to Tasks"}</button></div>
+    <div class="glass"><h3>How it works</h3>
+      <p class="mut">1) Complete tasks → ${inr(REWARD.channel)} each<br>2) Share your link → ${inr(REWARD.referral)} per active friend<br>3) Withdraw to UPI from ${inr(MIN_WD)}</p></div>`;
+  $$("[data-go]", $("#v-home")).forEach((b) => (b.onclick = () => gotoTab(b.dataset.go)));
+}
+
+/* ---------- Telegram tasks ---------- */
+function renderTasks() {
+  const t = me.tasks || {};
+  $("#v-tasks").innerHTML = `
+    <div class="glass"><h3>Telegram Tasks</h3>
+      <p class="mut">Tap <b>Join</b>, join the channel in Telegram, come back after the timer, then confirm your Telegram @username. ${inr(REWARD.channel)} per channel.</p></div>` +
+    CHANNELS.map((c) => {
+      const done = t["c" + c.id] && t["c" + c.id].verified;
+      const st = taskState[c.id] || { phase: "idle" };
+      let body;
+      if (done) body = `<div class="ok">✓ Verified ${esc(t["c" + c.id].tg)} · ${inr(REWARD.channel)} credited</div>`;
+      else if (st.phase === "idle") body = `<button class="btn" data-act="join" data-id="${c.id}">Join Channel ↗</button>`;
+      else if (st.phase === "wait") body = `<button class="btn ghost" disabled>Checking… ${st.left}s</button>`;
+      else body = `<label>Your Telegram username</label>
+        <input id="tg${c.id}" placeholder="@username" autocapitalize="off" autocomplete="off">
+        <button class="btn" data-act="verify" data-id="${c.id}">Verify &amp; Claim ${inr(REWARD.channel)}</button>
+        <button class="link" data-act="join" data-id="${c.id}">Open channel again ↗</button>`;
+      return `<div class="glass task ${done ? "done" : ""}"><div class="row"><b>${esc(c.name)}</b>
+        <span class="pill">+${inr(REWARD.channel)}</span></div>${body}</div>`;
+    }).join("");
+}
+
+$("#v-tasks").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const id = Number(b.dataset.id);
+  const ch = CHANNELS.find((c) => c.id === id);
+  const st = taskState[id] || (taskState[id] = { phase: "idle", left: 10 });
+  if (b.dataset.act === "join") {
+    window.open(ch.url, "_blank", "noopener");
+    if (st.phase === "idle") {
+      st.phase = "wait"; st.left = 10; renderTasks();
+      const iv = setInterval(() => {
+        st.left -= 1;
+        if (st.left <= 0) { clearInterval(iv); st.phase = "ready"; }
+        renderTasks();
+      }, 1000);
+    }
+  } else if (b.dataset.act === "verify") {
+    b.disabled = true;
+    try {
+      await claimChannel(id, $("#tg" + id).value);
+      toast(`+${inr(REWARD.channel)} credited ✅`, "ok");
+    } catch (err) { toast(err.message, "err"); b.disabled = false; }
+  }
+});
+
+async function claimChannel(i, raw) {
+  const tg = raw.trim().replace(/^@/, "").toLowerCase();
+  if (!TG_RE.test(tg)) throw new Error("Enter a valid Telegram username (5-32 letters, numbers, _)");
+  const key = "c" + i;
+  const uRef = doc(db, "users", uid);
+  const clRef = doc(db, "tgclaims", `${key}_${tg}`);
+  await runTransaction(db, async (tx) => {
+    const u = await tx.get(uRef);
+    const cl = await tx.get(clRef);
+    const d = u.data();
+    if (d.tasks && d.tasks[key] && d.tasks[key].verified) throw new Error("Already claimed");
+    if (cl.exists()) throw new Error("That Telegram username was already used for this channel");
+    tx.set(clRef, { username: uid, at: serverTimestamp() });
+    tx.update(uRef, {
+      ["tasks." + key]: { verified: true, tg: "@" + tg, at: Date.now() },
+      balance: d.balance + REWARD.channel,
+      totalEarned: d.totalEarned + REWARD.channel
+    });
+  });
+  await maybeRewardReferrer();
+}
+
+async function maybeRewardReferrer() {
+  const uRef = doc(db, "users", uid);
+  await runTransaction(db, async (tx) => {
+    const u = await tx.get(uRef);
+    const d = u.data();
+    if (!d.referrerUser || d.referralRewarded || d.referrerUser === uid) return;
+    const t = d.tasks || {};
+    if (!(t.c1 && t.c1.verified && t.c2 && t.c2.verified && t.c3 && t.c3.verified)) return;
+    const rRef = doc(db, "users", d.referrerUser);
+    const r = await tx.get(rRef);
+    if (!r.exists() || (r.data().deviceId && r.data().deviceId === d.deviceId)) {
+      tx.update(uRef, { referralRewarded: true });   // no payout (missing referrer / same device)
+      return;
+    }
+    const rd = r.data();
+    tx.update(rRef, {
+      balance: rd.balance + REWARD.referral,
+      totalEarned: rd.totalEarned + REWARD.referral,
+      totalRefers: (rd.totalRefers || 0) + 1
+    });
+    tx.update(uRef, { referralRewarded: true });
+  });
+}
+
+/* ---------- wallet & withdrawals ---------- */
+function watchWithdrawals(ids) {
+  const want = ids.slice(-15);
+  const key = want.join(",");
+  if (watchWithdrawals.key === key) return;
+  watchWithdrawals.key = key;
+  wdUnsubs.forEach((u) => u()); wdUnsubs = []; wdMap = {};
+  want.forEach((wid) => {
+    wdUnsubs.push(onSnapshot(doc(db, "withdrawals", wid), (s) => {
+      if (s.exists()) { wdMap[wid] = s.data(); renderWallet(); }
+    }));
+  });
+}
+
+function renderWallet() {
+  if (!me) return;
+  const can = me.balance >= MIN_WD;
+  const hist = Object.entries(wdMap)
+    .sort((a, b) => (b[1].createdAt?.seconds || 0) - (a[1].createdAt?.seconds || 0))
+    .map(([, w]) => `<div class="it"><div><b>${inr(w.amount)}</b><div class="mut">${esc(w.upi)} · ${fmtDate(w.createdAt)}</div></div>
+      <span class="pill ${esc(String(w.status).toLowerCase())}">${esc(w.status)}</span></div>`).join("");
+  const keep = { upi: $("#upi")?.value || "", amt: $("#amt")?.value || "" };
+  $("#v-wallet").innerHTML = `
+    <div class="glass bal"><div class="mut">Current Balance</div><div class="big">${inr(me.balance)}</div>
+      <div class="mut">Total earned ${inr(me.totalEarned)} · Withdrawn ${inr(me.totalWithdrawn || 0)}</div></div>
+    <div class="glass"><h3>Withdraw to UPI</h3>
+      <p class="mut">Minimum withdrawal ${inr(MIN_WD)}. Requests are reviewed and paid manually.</p>
+      ${can ? `<form id="wdForm"><label>UPI ID</label><input id="upi" placeholder="name@bank" autocapitalize="off" value="${esc(keep.upi)}" required>
+        <label>Amount (₹)</label><input id="amt" type="number" min="${MIN_WD}" max="${me.balance}" step="1" value="${esc(keep.amt || me.balance)}" required>
+        <button class="btn" id="wdBtn">Request Withdrawal</button></form>`
+        : `<div class="bar"><i style="width:${Math.min(100, (me.balance / MIN_WD) * 100)}%"></i></div>
+           <p class="mut">Earn ${inr(MIN_WD - me.balance)} more to unlock withdrawals.</p>`}
+    </div>
+    <div class="glass list"><h3>Withdrawal History</h3>${hist || `<p class="mut">No requests yet.</p>`}</div>`;
+  const f = $("#wdForm");
+  if (f) f.onsubmit = onWithdraw;
+}
+
+async function onWithdraw(e) {
+  e.preventDefault();
+  const btn = $("#wdBtn"); btn.disabled = true;
+  try {
+    const upi = $("#upi").value.trim();
+    const amount = Math.floor(Number($("#amt").value));
+    if (!UPI_RE.test(upi)) throw new Error("Enter a valid UPI ID (example: name@okbank)");
+    if (!(amount >= MIN_WD)) throw new Error(`Minimum withdrawal is ${inr(MIN_WD)}`);
+    const uRef = doc(db, "users", uid);
+    const wRef = doc(collection(db, "withdrawals"));
+    await runTransaction(db, async (tx) => {
+      const d = (await tx.get(uRef)).data();
+      if (d.balance < amount) throw new Error("Insufficient balance");
+      tx.update(uRef, { balance: d.balance - amount, wdIds: [...(d.wdIds || []), wRef.id] });
+      tx.set(wRef, { username: uid, upi, amount, status: "Pending",
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    });
+    toast("Withdrawal requested. Status: Pending ✅", "ok");
+  } catch (err) { toast(err.message, "err"); }
+  btn.disabled = false;
+}
+
+/* ---------- refer ---------- */
+function renderRefer() {
+  const link = `${location.origin}${location.pathname.replace(/[^/]*$/, "")}?ref=${me.refCode}`;
+  const msg = encodeURIComponent(`Join Refer & Earn and win real rewards! Use my link: ${link}`);
+  $("#v-refer").innerHTML = `
+    <div class="glass bal"><div class="mut">Your Referral Code</div><div class="big" style="font-size:34px;letter-spacing:4px">${esc(me.refCode)}</div>
+      <div class="mut">${me.totalRefers || 0} referrals · earn ${inr(REWARD.referral)} each</div></div>
+    <div class="glass"><h3>Your invite link</h3>
+      <div class="copy"><input id="rlink" readonly value="${esc(link)}"><button class="btn small" id="cp">Copy</button></div>
+      <a href="https://wa.me/?text=${msg}" target="_blank" rel="noopener"><button class="btn">Share on WhatsApp</button></a>
+      <a href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join Refer & Earn!")}" target="_blank" rel="noopener"><button class="btn ghost">Share on Telegram</button></a>
+    </div>
+    <div class="glass"><h3>Rules</h3><p class="mut">Your friend must register with your link/code and complete all 3 Telegram tasks. Then ${inr(REWARD.referral)} is added to your wallet automatically. Self-referrals and duplicate rewards are blocked.</p></div>`;
+  $("#cp").onclick = async () => {
+    try { await navigator.clipboard.writeText(link); toast("Link copied ✅", "ok"); }
+    catch { $("#rlink").select(); document.execCommand("copy"); toast("Link copied ✅", "ok"); }
+  };
+}
+
+</script>
+</body>
+</html>
