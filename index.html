@@ -3,526 +3,375 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#120b0b">
+<meta name="theme-color" content="#0d0908">
 <title>Refer &amp; Earn</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style-v2.css">
 </head>
 <body>
-<div class="wrap">
-  <section id="auth">
-    <div class="brand"><div class="logo">₹</div>
-      <h1>Refer &amp; <span>Earn</span></h1>
-      <p class="mut">Join channels, invite friends,<br>withdraw straight to UPI.</p></div>
-    <div id="refBanner" class="alerts hidden"></div>
-    <div class="card">
-      <div class="seg"><button id="tabLogin" class="on">Login</button><button id="tabReg">Register</button></div>
-      <form id="loginForm" autocomplete="on">
-        <label>Username</label><input id="lUser" placeholder="your_username" autocomplete="username" autocapitalize="off" required>
-        <label>Password</label><input id="lPass" type="password" placeholder="••••••••" autocomplete="current-password" required>
-        <button class="btn" id="lBtn">Login</button>
-      </form>
-      <form id="regForm" class="hidden" autocomplete="on">
-        <label>Username</label><input id="rUser" placeholder="3-20 letters, numbers, _" autocomplete="username" autocapitalize="off" required>
-        <label>Mobile or email (optional)</label><input id="rContact" placeholder="optional" autocomplete="tel">
-        <label>Password</label><input id="rPass" type="password" placeholder="min 6 characters" autocomplete="new-password" required>
-        <label>Referral code (optional)</label><input id="rRef" placeholder="e.g. AB12CD3" autocapitalize="characters">
-        <button class="btn" id="rBtn">Create account</button>
-      </form>
-    </div>
-  </section>
 
-  <section id="app" class="hidden">
-    <header class="top">
-      <div class="who"><div class="avatar" id="avatar">U</div><div><small>Welcome back</small><b id="hello"></b></div></div>
-      <button class="iconbtn" id="logout" aria-label="Logout"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+<!-- LOGIN -->
+<section id="login" class="login hidden">
+  <div class="panel card">
+    <div class="logo">₹</div>
+    <h1>Refer <span>&amp;</span> Earn</h1>
+    <p class="mut">Join our Telegram channels, invite friends and withdraw to your UPI. Login with Telegram to start.</p>
+    <div class="tgbox" id="tgbox"></div>
+    <p class="note" id="loginNote"></p>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" class="shell hidden">
+  <aside>
+    <div class="brandmark"><div class="logo">₹</div>Refer &amp; Earn</div>
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Dashboard</button>
+    <button data-tab="tasks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7 5.3-5.7"/></svg>Channel tasks</button>
+    <button data-tab="wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16.5 15h1"/></svg>Wallet</button>
+    <button data-tab="refer"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/></svg>Refer &amp; earn</button>
+    <button data-logout style="margin-top:auto"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout</button>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="who"><div class="av" id="av">U</div><div style="min-width:0"><small>Welcome back</small><b id="name"></b></div></div>
     </header>
-    <main>
-      <div id="v-home" class="view on"></div>
-      <div id="v-tasks" class="view"></div>
-      <div id="v-wallet" class="view"></div>
-      <div id="v-refer" class="view"></div>
-    </main>
-    <nav id="dock"></nav>
-  </section>
+
+    <section class="view on" id="v-home"></section>
+    <section class="view" id="v-tasks"></section>
+    <section class="view" id="v-wallet"></section>
+    <section class="view" id="v-refer"></section>
+  </main>
+
+  <nav class="tabs" id="mtabs">
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</button>
+    <button data-tab="tasks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7 5.3-5.7"/></svg>Tasks</button>
+    <button data-tab="wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16.5 15h1"/></svg>Wallet</button>
+    <button data-tab="refer"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/></svg>Refer</button>
+  </nav>
 </div>
-<div id="errbox" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#7a0019;color:#fff;font:13px system-ui;padding:10px;white-space:pre-wrap"></div>
+
+<div id="toasts"></div>
+
 <script>
-(function(){
-  function show(t){var b=document.getElementById("errbox");b.style.display="block";b.textContent+=t+"\n";}
-  window.addEventListener("error",function(e){show("Error: "+(e.message||"script failed to load"));});
-  window.addEventListener("unhandledrejection",function(e){show("Error: "+(e.reason&&e.reason.message||e.reason));});
-  setTimeout(function(){if(!window.__loaded)show("App script did not start. Check internet or blocked Google/Firebase scripts.");},4000);
-})();
-</script>
-<script type="module">
-window.__loaded = true;
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, runTransaction, onSnapshot, serverTimestamp }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+/* ===== CONFIG ===== */
+const WORKER = "PASTE_FUNCTIONS_URL"; // https://asia-south1-earn-app-7e02b.cloudfunctions.net/api
+const KEY = "re_tg";
 
-// ===== CONFIG =====
-const firebaseConfig = {
-  apiKey: "AIzaSyBCQ09wowa8FmDfh2Vh5DjcuCf7cIstQGw",
-  authDomain: "earn-app-7e02b.firebaseapp.com",
-  projectId: "earn-app-7e02b",
-  storageBucket: "earn-app-7e02b.firebasestorage.app",
-  messagingSenderId: "720602880636",
-  appId: "1:720602880636:web:117ad01d2e7a3744c0c7f9"
-};
-const WORKER_URL = "PASTE_WORKER_URL"; // e.g. https://referearn.yourname.workers.dev
-
-// Channels, rewards and bot name are loaded from the worker (set by admin in Setup tab)
+/* ===== STATE ===== */
 let CFG = { botUsername: "", minWd: 15, reward: { channel: 2, referral: 3 }, channels: [] };
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const serverReady = () => !WORKER_URL.startsWith("PASTE");
-
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let ME = null, WDS = [], TAB = "home", BUSY = {};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const inr = (n) => "₹" + (Number(n) || 0).toLocaleString("en-IN");
-function fmtDate(ts) {
-  const d = ts && ts.toDate ? ts.toDate() : ts ? new Date(ts) : null;
-  return d ? d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
-}
-function toast(msg, type = "") {
-  let box = document.getElementById("toasts");
-  if (!box) { box = document.createElement("div"); box.id = "toasts"; document.body.appendChild(box); }
-  const t = document.createElement("div");
-  t.className = "toast " + type; t.textContent = msg; box.appendChild(t);
-  setTimeout(() => t.classList.add("out"), 3200);
-  setTimeout(() => t.remove(), 3700);
-}
-async function hashPw(pw, salt) {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
-  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-function randCode(n = 7) {
-  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return [...crypto.getRandomValues(new Uint8Array(n))].map((x) => a[x % a.length]).join("");
-}
-const USER_RE = /^[a-zA-Z0-9_]{3,20}$/;
-const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/;
-
-let uid = null, me = null, unsubMe = null, wdUnsubs = [], wdMap = {};
-let tgAuth = null, prevBal = 0, busy = {};
-try { const t = JSON.parse(sessionStorage.getItem("re_tg") || "null");
-  if (t && Date.now() / 1000 - Number(t.auth_date) < 86000) tgAuth = t; } catch {}
-const deviceId = (() => {
-  let d = localStorage.getItem("re_dev");
-  if (!d) { d = randCode(16); localStorage.setItem("re_dev", d); }
-  return d;
-})();
-
-/* ---------- icons ---------- */
-const IC = {
-  home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
-  tasks: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7 5.3-5.7"/></svg>',
-  wallet: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16.5 15h1"/></svg>',
-  gift: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2.5 0-4-1-4-2.5S10 3 12 8zm0 0c2.5 0 4-1 4-2.5S14 3 12 8z"/></svg>',
-  plane: '<svg viewBox="0 0 24 24"><path d="M21.5 3.5L2.8 10.7c-.8.3-.8 1.4 0 1.7l4.6 1.6 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.4 4.8 3.5c.6.4 1.4.1 1.6-.6l3-15.4c.2-.9-.7-1.5-1.3-1z"/></svg>',
+const configured = () => WORKER && !WORKER.startsWith("PASTE");
+const when = (v) => {
+  const d = v ? new Date(v) : null;
+  if (!d || isNaN(d)) return "";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) + " · " +
+    d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+};
+const ICON = {
   down: '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>'
-};
-const TABS = [["home", "Home"], ["tasks", "Tasks"], ["wallet", "Wallet"], ["refer", "Refer"]];
-$("#dock").innerHTML = TABS.map(([k, l], i) =>
-  `<button data-tab="${k}" class="${i ? "" : "on"}">${IC[k === "refer" ? "gift" : k === "tasks" ? "tasks" : k]}${l}</button>`).join("");
-
-/* ---------- referral link capture ---------- */
-const urlRef = new URLSearchParams(location.search).get("ref");
-if (urlRef && /^[A-Za-z0-9]{4,12}$/.test(urlRef)) localStorage.setItem("re_ref", urlRef.toUpperCase());
-const savedRef = localStorage.getItem("re_ref") || "";
-
-/* ---------- auth ---------- */
-function authTab(login) {
-  $("#tabLogin").classList.toggle("on", login);
-  $("#tabReg").classList.toggle("on", !login);
-  $("#loginForm").classList.toggle("hidden", !login);
-  $("#regForm").classList.toggle("hidden", login);
-}
-$("#tabLogin").onclick = () => authTab(true);
-$("#tabReg").onclick = () => authTab(false);
-if (savedRef) {
-  $("#rRef").value = savedRef;
-  $("#refBanner").classList.remove("hidden");
-  $("#refBanner").innerHTML = `<div class="alert good"><i></i><span>You were invited with code <b>${esc(savedRef)}</b>. Register to start earning.</span></div>`;
-  authTab(false);
-}
-
-$("#regForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const btn = $("#rBtn"); btn.disabled = true;
-  try {
-    const name = $("#rUser").value.trim();
-    const pass = $("#rPass").value;
-    const contact = $("#rContact").value.trim().slice(0, 60);
-    const refIn = $("#rRef").value.trim().toUpperCase();
-    if (!USER_RE.test(name)) throw new Error("Username: 3-20 letters, numbers or _");
-    if (pass.length < 6) throw new Error("Password must be at least 6 characters");
-    if (refIn && !/^[A-Z0-9]{4,12}$/.test(refIn)) throw new Error("Invalid referral code");
-    const id = name.toLowerCase();
-
-    let referrerUser = "";
-    if (refIn) {
-      const rc = await getDoc(doc(db, "refcodes", refIn));
-      if (!rc.exists()) throw new Error("Referral code not found");
-      referrerUser = rc.data().username;
-      if (referrerUser === id) throw new Error("You cannot refer yourself");
-    }
-
-    const salt = randCode(16);
-    const hash = await hashPw(pass, salt);
-    let created = false;
-    for (let i = 0; i < 6 && !created; i++) {
-      const code = randCode(7);
-      try {
-        await runTransaction(db, async (tx) => {
-          const cRef = doc(db, "credentials", id), codeRef = doc(db, "refcodes", code);
-          const c = await tx.get(cRef), k = await tx.get(codeRef);
-          if (c.exists()) throw new Error("USERNAME_TAKEN");
-          if (k.exists()) throw new Error("CODE_TAKEN");
-          tx.set(cRef, { hash, salt });
-          tx.set(codeRef, { username: id });
-          tx.set(doc(db, "users", id), {
-            username: id, displayName: name, contact, refCode: code,
-            referredBy: refIn, referrerUser, referralRewarded: false,
-            balance: 0, totalEarned: 0, totalRefers: 0, totalWithdrawn: 0,
-            tasks: {}, wdIds: [], history: [], deviceId, createdAt: serverTimestamp()
-          });
-        });
-        created = true;
-      } catch (err) {
-        if (err.message === "USERNAME_TAKEN") throw new Error("Username already taken");
-        if (err.message !== "CODE_TAKEN") throw err;
-      }
-    }
-    if (!created) throw new Error("Could not create account, try again");
-    localStorage.removeItem("re_ref");
-    localStorage.setItem("re_session", JSON.stringify({ u: id, h: hash }));
-    toast("Account created 🎉", "ok");
-    startApp(id);
-  } catch (err) { toast(err.message, "err"); }
-  btn.disabled = false;
+  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>'
 };
 
-$("#loginForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const btn = $("#lBtn"); btn.disabled = true;
-  try {
-    const id = $("#lUser").value.trim().toLowerCase();
-    const pass = $("#lPass").value;
-    const c = USER_RE.test(id) ? await getDoc(doc(db, "credentials", id)) : null;
-    const bad = new Error("Invalid username or password");
-    if (!c || !c.exists()) throw bad;
-    const hash = await hashPw(pass, c.data().salt);
-    if (hash !== c.data().hash) throw bad;
-    localStorage.setItem("re_session", JSON.stringify({ u: id, h: hash }));
-    startApp(id);
-  } catch (err) { toast(err.message, "err"); }
-  btn.disabled = false;
-};
-
-$("#logout").onclick = () => {
-  localStorage.removeItem("re_session"); sessionStorage.removeItem("re_tg");
-  if (unsubMe) unsubMe();
-  wdUnsubs.forEach((u) => u()); wdUnsubs = []; wdMap = {}; watchWithdrawals.key = "";
-  uid = null; me = null; tgAuth = null; prevBal = 0;
-  $("#app").classList.add("hidden");
-  $("#auth").classList.remove("hidden");
-};
-
-/* ---------- config from worker ---------- */
-async function loadCfg() {
-  if (!serverReady()) return;
-  try {
-    const r = await fetch(WORKER_URL.replace(/\/$/, "") + "/config");
-    if (r.ok) CFG = { ...CFG, ...(await r.json()) };
-  } catch {}
-  if (me) render();
+/* ===== TOAST & FX ===== */
+function toast(msg, type = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + type; t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.classList.add("out"), 2800);
+  setTimeout(() => t.remove(), 3300);
 }
-
-async function restore() {
-  if (!serverReady()) return;
-  try {
-    const s = JSON.parse(localStorage.getItem("re_session") || "null");
-    if (!s) return;
-    const c = await getDoc(doc(db, "credentials", s.u));
-    if (c.exists() && c.data().hash === s.h) startApp(s.u);
-    else localStorage.removeItem("re_session");
-  } catch { /* offline */ }
-}
-loadCfg();
-restore();
-
-/* ---------- app shell ---------- */
-function startApp(id) {
-  uid = id;
-  $("#auth").classList.add("hidden");
-  $("#app").classList.remove("hidden");
-  if (unsubMe) unsubMe();
-  unsubMe = onSnapshot(doc(db, "users", id), (snap) => {
-    if (!snap.exists()) return;
-    me = snap.data();
-    watchWithdrawals(me.wdIds || []);
-    render();
-  }, () => toast("Connection problem. Check your internet.", "err"));
-}
-
-function gotoTab(t) {
-  $$("#dock button").forEach((x) => x.classList.toggle("on", x.dataset.tab === t));
-  $$(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + t));
-  window.scrollTo({ top: 0 });
-}
-$("#dock").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) gotoTab(b.dataset.tab); });
-
-const verifiedCount = () => CFG.channels.filter((c) => me.tasks && me.tasks["c" + c.id] && me.tasks["c" + c.id].verified).length;
-const tgValid = () => tgAuth && Date.now() / 1000 - Number(tgAuth.auth_date) < 86000;
-
-function render() {
-  if (!me) return;
-  $("#hello").textContent = me.displayName;
-  $("#avatar").textContent = me.displayName[0].toUpperCase();
-  renderHome(); renderTasks(); renderWallet(); renderRefer();
-  const el = $("[data-count]");
-  if (el) countTo(el, prevBal, me.balance);
-  prevBal = me.balance;
-}
-
-function countTo(el, from, to) {
-  if (from === to) return;
-  const t0 = performance.now(), dur = 800;
-  const step = (t) => {
-    const p = Math.min(1, (t - t0) / dur);
-    el.textContent = inr(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-function floatMoney(text) {
+function floatText(text) {
   const f = document.createElement("div");
-  f.className = "floaty"; f.textContent = text;
-  document.body.appendChild(f);
-  setTimeout(() => f.remove(), 1700);
+  f.className = "float"; f.textContent = text; document.body.appendChild(f);
+  setTimeout(() => f.remove(), 1600);
 }
 
-/* ---------- server calls (Cloudflare Worker) ---------- */
-async function api(path, payload) {
-  if (!serverReady()) throw new Error("Server not set up yet. Please contact admin.");
-  const s = JSON.parse(localStorage.getItem("re_session") || "null");
-  if (!s) throw new Error("Please login again");
-  const r = await fetch(WORKER_URL.replace(/\/$/, "") + path, {
+/* ===== SERVER ===== */
+async function api(path, body = {}) {
+  if (!configured()) throw new Error("Server is not connected yet.");
+  const tg = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (!tg) throw new Error("Please login with Telegram");
+  const ref = new URLSearchParams(location.search).get("ref") || "";
+  const r = await fetch(WORKER.replace(/\/$/, "") + path, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username: s.u, token: s.h, ...payload })
+    body: JSON.stringify({ tg, start: ref.toUpperCase(), ...body })
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(j.error || "Server error. Try again.");
+  if (!r.ok || j.error) {
+    if (/login|expired|invalid/i.test(j.error || "")) localStorage.removeItem(KEY);
+    throw new Error(j.error || "Server error. Try again.");
+  }
   return j;
 }
 
-/* ---------- Home ---------- */
-function histHTML(n) {
-  const h = (me.history || []).slice(-n).reverse();
-  if (!h.length) return `<p class="mut" style="padding:6px 0 2px">No activity yet. Finish your first task to start earning.</p>`;
-  return `<div class="list">` + h.map((x) => `<div class="it">
-    <div class="ico ${x.a >= 0 ? "in" : "out"}">${x.a >= 0 ? IC.down : IC.up}</div>
-    <div class="mid"><b>${esc(x.n)}</b><span>${fmtDate(x.t)}</span></div>
-    <div class="amt ${x.a >= 0 ? "p" : "m"}">${x.a >= 0 ? "+" : "−"}${inr(Math.abs(x.a))}</div></div>`).join("") + `</div>`;
+async function load(silent) {
+  try {
+    const r = await api("/me");
+    CFG = r.cfg; ME = r.user; WDS = r.withdrawals;
+  } catch (e) {
+    if (!ME) return showLogin(e.message);
+    if (!silent) toast(e.message, "err");
+    return;
+  }
+  $("#login").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  render();
 }
 
-function alertsHTML() {
-  const a = [];
-  if (!serverReady()) a.push(["bad", "Telegram verification is not set up yet."]);
-  else if (!tgValid()) a.push(["warn", "Connect Telegram to unlock your channel tasks.", "tasks"]);
-  if (me.balance >= CFG.minWd) a.push(["good", "You can withdraw now. Tap to request.", "wallet"]);
-  else a.push(["info", `${inr(CFG.minWd - me.balance)} more to unlock withdrawals.`, "tasks"]);
-  const pend = Object.values(wdMap).filter((w) => w.status === "Pending");
-  if (pend.length) a.push(["warn", `${pend.length} withdrawal${pend.length > 1 ? "s" : ""} pending review.`, "wallet"]);
-  if (me.referrerUser && !me.referralRewarded) a.push(["info", "Finish all tasks so your inviter gets rewarded.", "tasks"]);
-  return a.map(([t, m, g]) => `<div class="alert ${t}" ${g ? `data-go="${g}"` : ""}><i></i><span>${esc(m)}</span></div>`).join("");
+/* ===== LOGIN ===== */
+function showLogin(msg = "") {
+  $("#app").classList.add("hidden");
+  $("#login").classList.remove("hidden");
+  $("#loginNote").textContent = msg;
+  mountLogin();
 }
-
-function renderHome() {
-  const total = Math.max(1, CFG.channels.length), n = verifiedCount();
-  const circ = 2 * Math.PI * 34, off = circ * (1 - n / total);
-  $("#v-home").innerHTML = `
-    <div class="hero"><div class="lbl">Available balance</div>
-      <div class="big" data-count="1">${inr(prevBal)}</div>
-      <div class="sub">Minimum withdrawal ${inr(CFG.minWd)} · paid to UPI</div>
-      <div class="acts"><button class="btn" data-go="wallet">Withdraw</button>
-        <button class="btn ghost" data-go="refer">Invite friends</button></div></div>
-    <div class="alerts">${alertsHTML()}</div>
-    <div class="stats3">
-      <div class="stat"><b>${inr(me.totalEarned)}</b><span>Total earned</span></div>
-      <div class="stat"><b>${me.totalRefers || 0}</b><span>Referrals</span></div>
-      <div class="stat"><b>${inr(me.totalWithdrawn || 0)}</b><span>Withdrawn</span></div></div>
-    <div class="card"><div class="ringrow">
-      <div class="ring"><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="34"/>
-        <circle class="fg" cx="42" cy="42" r="34" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg><b>${n}/${total}</b></div>
-      <div style="flex:1"><h3>Task progress</h3>
-        <p class="mut">Join ${total} channels to earn ${inr(CFG.reward.channel * total)}.</p>
-        <button class="btn small" style="margin-top:10px" data-go="tasks">${n >= total ? "All done ✓" : "Continue"}</button></div></div></div>
-    <div class="card"><div class="sec-t"><h3>Recent activity</h3></div>${histHTML(5)}</div>`;
-}
-
-/* ---------- Tasks ---------- */
-function renderTasks() {
-  const t = me.tasks || {}, n = verifiedCount(), total = Math.max(1, CFG.channels.length);
-  const connected = tgValid();
-  const linked = me.tg && me.tg.username ? me.tg.username : "";
-  const step1 = !serverReady()
-    ? `<p class="mut" style="margin-top:10px">Telegram verification is being set up by the admin.</p>`
-    : !CFG.botUsername
-      ? `<p class="mut" style="margin-top:10px">Channels are loading. Please wait a moment.</p>`
-      : connected
-        ? `<div class="okline">${IC.check} Connected ${esc(tgAuth.username ? "@" + tgAuth.username : "Telegram")}</div>`
-        : `<p class="mut" style="margin-top:8px">Tap the button and confirm in Telegram. We use it to check that you really joined.</p><div class="tgbox" id="tgBox"></div>`;
-  $("#v-tasks").innerHTML = `
-    <div class="card"><div class="sec-t"><h3>Channel tasks</h3><span class="pill">${n}/${total}</span></div>
-      <p class="mut">Earn <b>${inr(CFG.reward.channel)}</b> for every channel you join. Checked automatically.</p>
-      <div class="bar"><i style="width:${Math.round(n / total * 100)}%"></i></div></div>
-    <div class="card task ${connected ? "done" : ""}"><div class="head"><div class="ch">${IC.plane}</div>
-      <div class="mid"><b>Step 1 · Connect Telegram</b><span class="mut">${linked ? "Linked " + esc(linked) : "One-time confirmation"}</span></div>
-      <span class="pill ${connected ? "" : "todo"}">${connected ? "Done" : "Required"}</span></div>${step1}</div>` +
-    CFG.channels.map((c) => {
-      const done = t["c" + c.id] && t["c" + c.id].verified;
-      const b = busy["c" + c.id];
-      return `<div class="card task ${done ? "done" : ""}"><div class="head"><div class="ch">${IC.plane}</div>
-        <div class="mid"><b>${esc(c.name)}</b><span class="mut">Join and stay in the channel</span></div>
-        <span class="pill ${done ? "" : "todo"}">${done ? "Verified" : "+" + inr(CFG.reward.channel)}</span></div>` +
-        (done ? `<div class="okline">${IC.check} ${inr(CFG.reward.channel)} credited</div>` :
-          `<div class="btns"><button class="btn ghost" data-join="${c.id}">Join ↗</button>
-           <button class="btn" data-verify="${c.id}" ${b ? "disabled" : ""}>${b ? '<span class="spin"></span>Checking' : "Verify"}</button></div>`) +
-        `</div>`;
-    }).join("") +
-    (CFG.channels.length ? `<p class="mut" style="margin:6px 22px 0">Tip: tap <b>Join</b>, join in Telegram, come back and tap <b>Verify</b>.</p>`
-      : `<p class="mut" style="margin:10px 22px 0">No channels yet. The admin will add them soon.</p>`);
-  if (serverReady() && CFG.botUsername && !connected) mountTg();
-}
-
-function mountTg() {
-  const box = $("#tgBox"); if (!box || box.dataset.ready) return;
+function mountLogin() {
+  const box = $("#tgbox");
+  if (box.dataset.ready) return;
+  if (!CFG.botUsername) { box.innerHTML = '<p class="mut">Login is not set up yet. Admin needs to add the bot username.</p>'; return; }
   box.dataset.ready = "1";
-  window.onTelegramAuth = (u) => {
-    tgAuth = u; sessionStorage.setItem("re_tg", JSON.stringify(u));
-    toast("Telegram connected ✅", "ok"); renderTasks();
-  };
+  window.onTelegramAuth = (u) => { localStorage.setItem(KEY, JSON.stringify(u)); load(); };
   const s = document.createElement("script");
   s.async = true; s.src = "https://telegram.org/js/telegram-widget.js?22";
   s.setAttribute("data-telegram-login", CFG.botUsername);
-  s.setAttribute("data-size", "large"); s.setAttribute("data-radius", "14");
-  s.setAttribute("data-onauth", "onTelegramAuth(user)");
+  s.setAttribute("data-size", "large");
+  s.setAttribute("data-radius", "12");
   s.setAttribute("data-request-access", "write");
+  s.setAttribute("data-onauth", "onTelegramAuth(user)");
   box.appendChild(s);
 }
 
-async function verifyChannel(id) {
-  if (!tgValid()) { toast("Connect Telegram first (Step 1)", "err"); return; }
-  busy["c" + id] = true; renderTasks();
-  try {
-    await api("/claim", { ch: id, tg: tgAuth });
-    toast(`+${inr(CFG.reward.channel)} credited ✅`, "ok");
-    floatMoney("+" + inr(CFG.reward.channel));
-  } catch (err) { toast(err.message, "err"); }
-  busy["c" + id] = false; renderTasks();
+/* ===== RENDER ===== */
+function render() {
+  $("#name").textContent = ME.displayName;
+  $("#av").textContent = (ME.displayName || "U")[0].toUpperCase();
+  renderHome(); renderTasks(); renderRefer();
+  if (!$("#v-wallet").contains(document.activeElement)) renderWallet();
 }
 
-/* ---------- Wallet ---------- */
-function watchWithdrawals(ids) {
-  const want = ids.slice(-15), key = want.join(",");
-  if (watchWithdrawals.key === key) return;
-  watchWithdrawals.key = key;
-  wdUnsubs.forEach((u) => u()); wdUnsubs = []; wdMap = {};
-  want.forEach((wid) => wdUnsubs.push(onSnapshot(doc(db, "withdrawals", wid), (s) => {
-    if (s.exists()) { wdMap[wid] = s.data(); if (me) render(); }
-  })));
+function activity(n) {
+  if (!ME.history.length) return `<div class="empty mut">No activity yet. Verify your first channel to start earning.</div>`;
+  return `<div class="list">` + ME.history.slice(0, n).map((h) => `<div class="it">
+    <div class="ic ${h.a >= 0 ? "in" : "out"}">${h.a >= 0 ? ICON.down : ICON.up}</div>
+    <div style="min-width:0"><b>${esc(h.n)}</b><span>${when(h.t)}</span></div>
+    <div class="amt ${h.a >= 0 ? "p" : "m"}">${h.a >= 0 ? "+" : "−"}${inr(Math.abs(h.a))}</div></div>`).join("") + `</div>`;
+}
+
+function renderHome() {
+  const total = Math.max(1, CFG.channels.length), n = ME.verified.length;
+  const circ = 2 * Math.PI * 34, off = circ * (1 - Math.min(n, total) / total);
+  const pend = WDS.filter((w) => w.status === "Pending");
+  const alerts = [];
+  if (ME.balance >= CFG.minWd) alerts.push(["good", "You can withdraw now", "wallet"]);
+  else alerts.push(["info", `${inr(CFG.minWd - ME.balance)} more to unlock withdrawal`, "wallet"]);
+  if (n < total) alerts.push(["warn", `${total - n} channel task${total - n > 1 ? "s" : ""} left to verify`, "tasks"]);
+  if (pend.length) alerts.push(["warn", `${pend.length} withdrawal${pend.length > 1 ? "s" : ""} pending review`, "wallet"]);
+  if (ME.hasReferrer && !ME.referralRewarded) alerts.push(["info", "Finish all tasks so your inviter gets rewarded", "tasks"]);
+
+  $("#v-home").innerHTML = `
+    <div class="hero">
+      <div class="label" style="opacity:.75">Available balance</div>
+      <div class="big">${inr(ME.balance)}</div>
+      <div class="sub">Minimum withdrawal ${inr(CFG.minWd)} · paid to UPI</div>
+      <div class="actions">
+        <button class="btn dark" data-tab="wallet">Withdraw</button>
+        <button class="btn glass" data-tab="refer">Invite friends</button>
+      </div>
+    </div>
+    <div class="grid stats" style="margin-top:16px">
+      <div class="stat"><b>${inr(ME.totalEarned)}</b><span>Total earned</span></div>
+      <div class="stat"><b>${ME.totalRefers}</b><span>Referrals</span></div>
+      <div class="stat"><b>${inr(ME.totalWithdrawn)}</b><span>Withdrawn</span></div>
+    </div>
+    <div class="grid two" style="margin-top:16px">
+      <div>
+        <div class="sec" style="margin-top:6px"><h2>Alerts</h2></div>
+        <div class="alerts">${alerts.map(([t, m, g]) => `<div class="alert ${t}" ${g ? `data-go="${g}"` : ""}><i></i><span>${esc(m)}</span>${g ? `<span class="go">Open →</span>` : ""}</div>`).join("")}</div>
+        <div class="sec"><h2>Recent activity</h2></div>
+        <div class="card">${activity(6)}</div>
+      </div>
+      <div>
+        <div class="sec" style="margin-top:6px"><h2>Task progress</h2></div>
+        <div class="card prog">
+          <div class="ring"><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="34"/>
+            <circle class="fg" cx="42" cy="42" r="34" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg><b>${n}/${total}</b></div>
+          <div style="flex:1;min-width:0">
+            <h3 style="font-size:17px;font-weight:800">${n >= total ? "All channels verified" : "Join channels to earn"}</h3>
+            <p class="mut" style="margin-top:6px">Up to ${inr(CFG.reward.channel * total)} from channel tasks.</p>
+            <button class="btn sm" style="margin-top:14px" data-tab="tasks">${n >= total ? "View tasks" : "Continue tasks"}</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderTasks() {
+  const total = Math.max(1, CFG.channels.length), n = ME.verified.length;
+  const cards = CFG.channels.map((c) => {
+    const done = ME.verified.includes(c.id), busy = BUSY[c.id];
+    if (done) return `<div class="card task done">
+        <div class="top"><div class="logo">✓</div><div style="min-width:0"><b>${esc(c.name)}</b><div class="meta">Verified · ${inr(CFG.reward.channel)} credited</div></div>
+        <span class="badge done">Done</span></div></div>`;
+    return `<div class="card task">
+      <div class="top"><div class="logo">${esc(c.name.charAt(0).toUpperCase())}</div>
+        <div style="min-width:0"><b>${esc(c.name)}</b><div class="meta">Join the channel, then verify</div></div>
+        <span class="badge todo">+${inr(CFG.reward.channel)}</span></div>
+      <div class="steps"><span class="on">1 · Join channel</span><span>2 · Verify</span></div>
+      <div class="btns">
+        <a class="btn ghost sm" href="${esc(c.url)}" target="_blank" rel="noopener">Open channel ${ICON.ext}</a>
+        <button class="btn sm" data-verify="${c.id}" ${busy ? "disabled" : ""}>${busy ? "Checking…" : "Verify"}</button>
+      </div></div>`;
+  }).join("");
+
+  $("#v-tasks").innerHTML = `
+    <div class="sec" style="margin-top:6px"><h2>Channel tasks</h2><span>${n} of ${total} verified</span></div>
+    <div class="card" style="margin-bottom:16px">
+      <p class="mut">Earn <b style="color:var(--wh)">${inr(CFG.reward.channel)}</b> for every channel. We check your membership directly with Telegram. Joining is required, and typing a username is not enough.</p>
+      <div class="bar"><i style="width:${Math.round(n / total * 100)}%"></i></div>
+    </div>
+    <div class="tasks">${cards || `<div class="card empty mut">No channels yet. The admin will add them soon.</div>`}</div>`;
 }
 
 function renderWallet() {
-  if (!me) return;
-  const can = me.balance >= CFG.minWd;
-  const keep = { upi: $("#upi") ? $("#upi").value : "", amt: $("#amt") ? $("#amt").value : "" };
-  const hist = Object.values(wdMap)
-    .sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0))
-    .map((w) => `<div class="it"><div class="ico out">${IC.up}</div>
-      <div class="mid"><b>${inr(w.amount)} → ${esc(w.upi)}</b><span>${fmtDate(w.createdAt)}</span></div>
-      <span class="pill ${esc(String(w.status).toLowerCase())}">${esc(w.status)}</span></div>`).join("");
+  const can = ME.balance >= CFG.minWd;
+  const hist = WDS.map((w) => `<div class="it">
+      <div class="ic yel">${ICON.up}</div>
+      <div style="min-width:0"><b>${inr(w.amount)} → ${esc(w.upi)}</b><span>${when(w.at)}</span></div>
+      <span class="badge ${esc(String(w.status).toLowerCase()) === "paid" ? "done" : "todo"}">${esc(w.status)}</span></div>`).join("");
+
   $("#v-wallet").innerHTML = `
-    <div class="hero"><div class="lbl">Wallet balance</div><div class="big">${inr(me.balance)}</div>
-      <div class="sub">Earned ${inr(me.totalEarned)} · Withdrawn ${inr(me.totalWithdrawn || 0)}</div></div>
-    <div class="card"><h3>Withdraw to UPI</h3>
-      <p class="mut" style="margin-top:4px">Minimum ${inr(CFG.minWd)}. Requests are reviewed and paid manually.</p>
-      ${can ? `<form id="wdForm"><label>UPI ID</label>
-        <input id="upi" placeholder="name@okbank" autocapitalize="off" value="${esc(keep.upi)}" required>
-        <label>Amount (₹)</label>
-        <input id="amt" type="number" inputmode="numeric" min="${CFG.minWd}" max="${me.balance}" step="1" value="${esc(keep.amt || me.balance)}" required>
-        <div class="chips"><button type="button" class="chip" data-amt="${CFG.minWd}">${inr(CFG.minWd)}</button>
-          <button type="button" class="chip" data-amt="${me.balance}">All ${inr(me.balance)}</button></div>
-        <button class="btn" id="wdBtn">Request withdrawal</button></form>`
-      : `<div class="bar"><i style="width:${Math.min(100, me.balance / CFG.minWd * 100)}%"></i></div>
-         <p class="mut" style="margin-top:10px">Earn <b>${inr(CFG.minWd - me.balance)}</b> more to unlock withdrawals.</p>`}
+    <div class="hero">
+      <div class="label" style="opacity:.75">Wallet balance</div>
+      <div class="big">${inr(ME.balance)}</div>
+      <div class="sub">Earned ${inr(ME.totalEarned)} · Withdrawn ${inr(ME.totalWithdrawn)}</div>
     </div>
-    <div class="card"><h3>Withdrawal history</h3>
-      <div class="list">${hist || `<p class="mut" style="padding-top:8px">No requests yet.</p>`}</div></div>`;
+    <div class="grid two" style="margin-top:16px">
+      <div class="card">
+        <h3 style="font-size:18px;font-weight:800">Withdraw to UPI</h3>
+        ${can ? `<p class="mut" style="margin-top:6px">Requests are reviewed and paid manually.</p>
+        <form id="wdForm" class="form">
+          <label>UPI ID</label>
+          <input class="field" id="upi" placeholder="name@okbank" autocapitalize="off" autocomplete="off" required>
+          <label>Amount</label>
+          <input class="field" id="amt" type="number" inputmode="numeric" min="${CFG.minWd}" max="${ME.balance}" value="${ME.balance}" required>
+          <div class="chips">
+            <button type="button" class="chip" data-chip="${CFG.minWd}">${inr(CFG.minWd)}</button>
+            <button type="button" class="chip on" data-chip="${ME.balance}">All ${inr(ME.balance)}</button>
+          </div>
+          <button class="btn block" id="wdBtn" type="submit">Request withdrawal</button>
+        </form>`
+        : `<p class="mut" style="margin-top:6px">Earn <b style="color:var(--wh)">${inr(CFG.minWd - ME.balance)}</b> more to unlock withdrawals.</p>
+           <div class="bar"><i style="width:${Math.min(100, ME.balance / CFG.minWd * 100)}%"></i></div>`}
+      </div>
+      <div class="card">
+        <h3 style="font-size:18px;font-weight:800">Withdrawals</h3>
+        <div class="list" style="margin-top:6px">${hist || `<div class="empty mut">No requests yet.</div>`}</div>
+      </div>
+    </div>`;
 }
 
-async function onWithdraw() {
-  const btn = $("#wdBtn"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Sending';
-  try {
-    const upi = $("#upi").value.trim();
-    const amount = Math.floor(Number($("#amt").value));
-    if (!UPI_RE.test(upi)) throw new Error("Enter a valid UPI ID (example: name@okbank)");
-    if (!(amount >= CFG.minWd)) throw new Error(`Minimum withdrawal is ${inr(CFG.minWd)}`);
-    await api("/withdraw", { upi, amount });
-    toast("Withdrawal requested ✅ Status: Pending", "ok");
-  } catch (err) { toast(err.message, "err"); }
-  renderWallet();
-}
-
-/* ---------- Refer ---------- */
-function refLink() {
-  return `${location.origin}${location.pathname.replace(/[^/]*$/, "")}?ref=${me.refCode}`;
-}
+function refLink() { return `${location.origin}${location.pathname.replace(/[^/]*$/, "")}?ref=${ME.refCode}`; }
 function renderRefer() {
   const link = refLink();
-  const msg = encodeURIComponent(`Join Refer & Earn and win real rewards! Use my link: ${link}`);
+  const msg = encodeURIComponent(`Join Refer & Earn and earn real rewards! ${link}`);
   $("#v-refer").innerHTML = `
-    <div class="hero"><div class="lbl">Your referral code</div><div class="code">${esc(me.refCode)}</div>
-      <div class="sub">${me.totalRefers || 0} friends joined · earn ${inr(CFG.reward.referral)} each</div></div>
-    <div class="card"><h3>Invite link</h3>
-      <div class="copy"><input id="rlink" readonly value="${esc(link)}"><button class="btn small" id="cp">${IC.copy}Copy</button></div>
-      <a href="https://wa.me/?text=${msg}" target="_blank" rel="noopener"><button class="btn grn">Share on WhatsApp</button></a>
-      <a href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join Refer & Earn!")}" target="_blank" rel="noopener"><button class="btn ghost">Share on Telegram</button></a></div>
-    <div class="card"><h3>How it works</h3><div class="steps">
-      <div class="st"><div class="mut">Your friend registers using your link or code.</div></div>
-      <div class="st"><div class="mut">They join all channels and verify.</div></div>
-      <div class="st"><div class="mut"><b>${inr(CFG.reward.referral)}</b> is added to your wallet automatically.</div></div></div>
-      <p class="mut">Self-referrals and duplicate accounts are blocked.</p></div>`;
+    <div class="grid two" style="margin-top:6px">
+      <div class="hero">
+        <div class="label" style="opacity:.75">Your referral code</div>
+        <div class="big" style="font-size:44px;letter-spacing:6px">${esc(ME.refCode)}</div>
+        <div class="sub">${ME.totalRefers} friends joined · earn ${inr(CFG.reward.referral)} each</div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:18px;font-weight:800">Invite link</h3>
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <input class="field" id="rlink" readonly value="${esc(link)}" style="font-size:13px">
+          <button class="btn sm" id="cp" style="height:54px;width:54px;padding:0">${ICON.copy}</button>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+          <a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${msg}">WhatsApp</a>
+          <a class="btn ghost sm" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join Refer & Earn!")}">Telegram</a>
+        </div>
+      </div>
+    </div>
+    <div class="sec"><h2>How it works</h2></div>
+    <div class="grid stats">
+      <div class="stat"><b>1</b><span>Friend registers with your link and logs in with Telegram</span></div>
+      <div class="stat"><b>2</b><span>They join and verify all channels</span></div>
+      <div class="stat"><b>${inr(CFG.reward.referral)}</b><span>Added to your wallet automatically</span></div>
+    </div>`;
 }
 
-/* ---------- one delegated click handler ---------- */
-document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-go],[data-join],[data-verify],[data-amt],#cp");
-  if (!t) return;
-  if (t.dataset.go) gotoTab(t.dataset.go);
-  else if (t.dataset.join) { const c = CFG.channels.find((x) => x.id === Number(t.dataset.join)); if (c) window.open(c.url, "_blank", "noopener"); }
-  else if (t.dataset.verify) verifyChannel(Number(t.dataset.verify));
-  else if (t.dataset.amt) $("#amt").value = t.dataset.amt;
-  else if (t.id === "cp") {
-    try { await navigator.clipboard.writeText(refLink()); } catch { $("#rlink").select(); document.execCommand("copy"); }
-    toast("Link copied ✅", "ok");
+/* ===== ACTIONS ===== */
+async function verify(id) {
+  if (BUSY[id]) return;
+  BUSY[id] = true; renderTasks();
+  try {
+    await api("/claim", { ch: id });
+    toast(`+${inr(CFG.reward.channel)} credited ✅`, "ok");
+    floatText(`+${inr(CFG.reward.channel)}`);
+  } catch (e) { toast(e.message, "err"); }
+  BUSY[id] = false;
+  load(true);
+}
+
+async function onWithdraw(e) {
+  e.preventDefault();
+  const b = $("#wdBtn"); b.disabled = true;
+  const upi = $("#upi").value.trim();
+  const amount = Math.floor(Number($("#amt").value));
+  try {
+    if (!/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/.test(upi)) throw new Error("Enter a valid UPI ID, like name@okbank");
+    if (!(amount >= CFG.minWd)) throw new Error(`Minimum withdrawal is ${inr(CFG.minWd)}`);
+    if (amount > ME.balance) throw new Error("Amount is more than your balance");
+    await api("/withdraw", { upi, amount });
+    toast("Withdrawal requested. Status: Pending ✅", "ok");
+  } catch (err) { toast(err.message, "err"); }
+  b.disabled = false;
+  load(true);
+}
+
+function setTab(t) {
+  TAB = t;
+  document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === t && b.closest("aside,nav") !== null));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + t));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ===== EVENTS ===== */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tab],[data-verify],[data-chip],[data-logout],[data-go],#cp");
+  if (!t || t.disabled) return;
+  const d = t.dataset;
+  if (d.tab) return setTab(d.tab);
+  if (d.go) return setTab(d.go);
+  if (d.verify) return verify(Number(d.verify));
+  if (d.logout !== undefined) { localStorage.removeItem(KEY); ME = null; location.reload(); return; }
+  if (d.chip) {
+    $("#amt").value = d.chip;
+    document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === t));
+    return;
+  }
+  if (t.id === "cp") {
+    navigator.clipboard.writeText(refLink()).then(() => toast("Link copied ✅", "ok"), () => { $("#rlink").select(); document.execCommand("copy"); toast("Link copied ✅", "ok"); });
   }
 });
-document.addEventListener("submit", (e) => {
-  if (e.target.id === "wdForm") { e.preventDefault(); onWithdraw(); }
-});
+document.addEventListener("submit", (e) => { if (e.target.id === "wdForm") onWithdraw(e); });
+
+/* ===== BOOT ===== */
+async function boot() {
+  if (configured()) {
+    try { CFG = { ...CFG, ...(await (await fetch(WORKER.replace(/\/$/, "") + "/config")).json()) }; } catch {}
+  }
+  if (!configured()) return showLogin("Setup needed: functions URL is not set in index-v2.html");
+  if (localStorage.getItem(KEY)) load(); else showLogin();
+  setInterval(() => { if (!document.hidden && ME) load(true); }, 25000);
+}
+boot();
 </script>
 </body>
 </html>
