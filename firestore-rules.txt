@@ -5,44 +5,100 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && request.auth.token.email == 'mahazord@gmail.com';
     }
+    function signedIn() { return request.auth != null; }
+    function cycleDays() {
+      return exists(/databases/$(database)/documents/settings/app)
+        ? get(/databases/$(database)/documents/settings/app).data.cycleDays
+        : 30;
+    }
 
-    match /credentials/{u} {
-      allow get: if true;
-      allow create: if true;
+    // ---- user profile: only the owner can read; only admin can change balances ----
+    match /users/{u} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == u);
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == u
+                    && request.resource.data.balance == 0
+                    && request.resource.data.totalEarned == 0
+                    && request.resource.data.totalRefers == 0
+                    && request.resource.data.totalWithdrawn == 0
+                    && request.resource.data.referralRewarded == false
+                    && request.resource.data.history.size() == 0;
       allow update, delete: if isAdmin();
     }
 
     match /refcodes/{c} {
       allow get: if true;
-      allow create: if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if isAdmin();
     }
 
-    // written only by the secure server (admin login)
-    match /vclaims/{d} {
-      allow read, write: if isAdmin();
-    }
-    match /tglinks/{d} {
-      allow read, write: if isAdmin();
-    }
-
-    match /users/{u} {
+    // one account per device
+    match /devices/{d} {
       allow get: if true;
       allow list: if isAdmin();
-      allow create: if request.resource.data.balance == 0
-                    && request.resource.data.totalEarned == 0
-                    && request.resource.data.totalRefers == 0
-                    && request.resource.data.referralRewarded == false
-                    && request.resource.data.tasks.size() == 0
-                    && request.resource.data.wdIds.size() == 0
-                    && request.resource.data.history.size() == 0;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if isAdmin();
     }
 
-    match /withdrawals/{w} {
-      allow get: if true;
-      allow list: if isAdmin();
-      allow create, update, delete: if isAdmin();
+    match /channels/{c} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /settings/{s} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---- monthly channel task (one doc per user per channel) ----
+    match /usertasks/{id} {
+      allow get: if isAdmin() || (signedIn() && id.matches(request.auth.uid + '_.*'));
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && id == request.auth.uid + '_' + request.resource.data.chId
+                    && request.resource.data.status == 'active'
+                    && request.resource.data.start == request.time
+                    && request.resource.data.keys().hasOnly(['uid', 'chId', 'status', 'start']);
+      allow update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid && (
+                      // submit screenshots only after the full period
+                      (resource.data.status == 'active'
+                        && request.resource.data.status == 'submitted'
+                        && request.time >= resource.data.start + duration.value(cycleDays(), 'd')
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'submissionId']))
+                      // start next month after approval
+                      || (resource.data.status == 'approved'
+                        && request.resource.data.status == 'active'
+                        && request.resource.data.start == request.time
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'start', 'submissionId']))
+                    ));
+      allow delete: if isAdmin();
+    }
+
+    // ---- screenshot submissions ----
+    match /submissions/{id} {
+      allow get: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'Pending'
+                    && request.resource.data.images.size() >= 1
+                    && request.resource.data.images.size() <= 4
+                    && get(/databases/$(database)/documents/usertasks/$(request.auth.uid + '_' + request.resource.data.chId)).data.status == 'active'
+                    && request.time >= get(/databases/$(database)/documents/usertasks/$(request.auth.uid + '_' + request.resource.data.chId)).data.start + duration.value(cycleDays(), 'd');
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- withdrawals (balance is deducted by the admin when marked paid) ----
+    match /withdrawals/{id} {
+      allow get: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'Pending'
+                    && request.resource.data.amount is int
+                    && request.resource.data.amount >= 1
+                    && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.balance >= request.resource.data.amount;
+      allow update, delete: if isAdmin();
     }
   }
 }
