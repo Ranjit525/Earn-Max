@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00A862">
+<title>NaviRewards — Refer, Verify &amp; Earn</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- AUTH SCREEN -->
+  <section id="auth">
+    <div class="auth-hero">
+      <div class="brand-badge">
+        <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <h1>NaviRewards</h1>
+      <p>Join Official Channels, Refer Friends &amp; Instant UPI Payouts</p>
+    </div>
+
+    <div id="refBanner" class="card hidden" style="margin-top:-24px;margin-bottom:38px;border-color:var(--green-border);background:var(--green-soft);"></div>
+
+    <div class="card auth-card">
+      <div class="seg">
+        <button id="tabLogin" type="button" class="on">Login</button>
+        <button id="tabReg" type="button">Register (1 / Device)</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" autocomplete="on">
+        <label>Username</label>
+        <input id="lUser" placeholder="Enter your username" autocomplete="username" autocapitalize="off" required>
+        <label>Password</label>
+        <input id="lPass" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+        <button class="btn" id="lBtn" type="submit">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Sign In Securely
+        </button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="regForm" class="hidden" autocomplete="on">
+        <div id="deviceLockNotice" class="hidden" style="background:var(--red-soft);border:1px solid var(--red-border);color:var(--red-2);padding:12px;border-radius:12px;font-size:12.5px;font-weight:600;margin-bottom:10px;">
+          Device Limit Reached: One account is already registered on this device. Please switch to Login.
+        </div>
+        <label>Username (Any unique name, 3–24 chars)</label>
+        <input id="rUser" placeholder="e.g. rahul_trader or rohit123" autocomplete="username" autocapitalize="off" required>
+        <label>Strong Password (Mix required)</label>
+        <input id="rPass" type="password" placeholder="Create strong password" autocomplete="new-password" required>
+        <div class="pw-rules" id="pwRules">
+          <span class="pw-tag" id="prLen">6+ Chars</span>
+          <span class="pw-tag" id="prUpper">Uppercase (A-Z)</span>
+          <span class="pw-tag" id="prLower">Lowercase (a-z)</span>
+          <span class="pw-tag" id="prNum">Number (0-9)</span>
+          <span class="pw-tag" id="prSpec">Symbol (@#$!)</span>
+        </div>
+        <label>Referral Code (Optional)</label>
+        <input id="rRef" placeholder="Enter invite code if you have one" autocapitalize="characters">
+        <button class="btn" id="rBtn" type="submit">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          Create Account
+        </button>
+        <p class="xs" style="margin-top:10px;text-align:center;">Strict Policy: Only 1 account registration allowed per device.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <section id="app" class="hidden">
+    <div class="topbar">
+      <div class="row-start">
+        <div class="avatar" id="avatar">U</div>
+        <div>
+          <div style="font-weight:800;font-size:15px;" id="hello">User</div>
+          <div class="xs">Verified Member</div>
+        </div>
+      </div>
+      <div class="row-start" style="gap:8px;">
+        <div class="wallet-chip" id="topBal">₹0</div>
+        <button class="btn small ghost" id="logout" title="Logout" aria-label="Logout">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <main>
+      <div id="v-home" class="view on"></div>
+      <div id="v-tasks" class="view"></div>
+      <div id="v-mines" class="view"></div>
+      <div id="v-refer" class="view"></div>
+      <div id="v-wallet" class="view"></div>
+    </main>
+
+    <nav class="bottom-nav">
+      <button data-tab="home" class="on">
+        <span class="nav-ico-wrap"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+        Home
+      </button>
+      <button data-tab="tasks">
+        <span class="nav-ico-wrap"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+        Channels
+      </button>
+      <button data-tab="mines">
+        <span class="nav-ico-wrap"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/></svg></span>
+        4x4 Mines
+      </button>
+      <button data-tab="refer">
+        <span class="nav-ico-wrap"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        Refer
+      </button>
+      <button data-tab="wallet">
+        <span class="nav-ico-wrap"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+        Wallet
+      </button>
+    </nav>
+  </section>
+
+  <!-- CREDIT / ALERT OVERLAY -->
+  <div id="creditOverlay" class="credit-overlay hidden">
+    <div class="credit-modal" id="creditModalBox"></div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, doc, getDoc, setDoc, runTransaction, onSnapshot, collection, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ===== FIREBASE CONFIG (PRE-CONFIGURED) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyBCQ09wowa8FmDfh2Vh5DjcuCf7cIstQGw",
+  authDomain: "earn-app-7e02b.firebaseapp.com",
+  projectId: "earn-app-7e02b",
+  storageBucket: "earn-app-7e02b.firebasestorage.app",
+  messagingSenderId: "720602880636",
+  appId: "1:720602880636:web:117ad01d2e7a3744c0c7f9"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ===== PROGRAM CONSTANTS =====
+const REWARD = {
+  weeklyPerChannel: 20,      // ₹20+ per channel weekly (₹40/week for 2 channels, ₹160/month)
+  monthlyBonus: 160,         // Total 30-day approved reward for both channels
+  referral: 5                // ₹5 per active referral
+};
+const MIN_WD = 50;           // Minimum withdrawal ₹50
+const MIN_REFERS_WD = 10;    // Minimum 10 referrals required to withdraw
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
+const CHANNELS = [
+  { id: 1, name: "Official Channel 1", handle: "VIP Trading & Signals", url: "https://t.me/+OlP976bVfq1kYWU1" },
+  { id: 2, name: "Official Channel 2", handle: "Premium Analysis Hub", url: "https://t.me/+KDlKzC3Z3oRhYzA1" }
+];
+
+// ===== SVG ICONS (ZERO EMOJIS) =====
+const SVG = {
+  check: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`,
+  clock: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  ext: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+  shield: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  upload: `<svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+  gem: `<svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="12" y1="22" x2="8" y2="9"/><line x1="12" y1="22" x2="16" y2="9"/></svg>`,
+  bomb: `<svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="13" r="8"/><path d="M18.3 5.7l2.4-2.4"/><path d="M15 4l2 2"/><path d="M20 7l2 2"/></svg>`,
+  copy: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  share: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+  rupee: `<svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3a4 4 0 0 0 0-8"/></svg>`
+};
+
+// ===== HELPERS =====
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = (n) => "₹" + (Number(n) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+function fmtDate(ts) {
+  const d = ts && ts.toDate ? ts.toDate() : ts ? new Date(ts) : null;
+  return d ? d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+}
+
+function toast(msg, type = "") {
+  let box = document.getElementById("toasts");
+  if (!box) { box = document.createElement("div"); box.id = "toasts"; document.body.appendChild(box); }
+  const t = document.createElement("div");
+  t.className = "toast " + type;
+  t.textContent = msg;
+  box.appendChild(t);
+  setTimeout(() => t.classList.add("out"), 3200);
+  setTimeout(() => t.remove(), 3700);
+}
+
+function showCreditOverlay({ title, amountText, subtitle, isLoss = false }) {
+  const ov = $("#creditOverlay");
+  const box = $("#creditModalBox");
+  box.innerHTML = `
+    <div class="credit-ring ${isLoss ? "red" : ""}">${isLoss ? SVG.bomb : SVG.rupee}</div>
+    <h3>${esc(title)}</h3>
+    <div class="credit-amt ${isLoss ? "red" : ""}">${esc(amountText)}</div>
+    <p class="mut" style="margin-bottom:18px;">${esc(subtitle)}</p>
+    <button class="btn ${isLoss ? "red" : ""}" id="closeOverlayBtn">Continue</button>
+  `;
+  ov.classList.remove("hidden");
+  $("#closeOverlayBtn").onclick = () => ov.classList.add("hidden");
+}
+
+async function hashPw(pw, salt) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function randCode(n = 7) {
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const r = crypto.getRandomValues(new Uint8Array(n));
+  return [...r].map((x) => a[x % a.length]).join("");
+}
+
+// ===== HARDWARE + STORAGE DEVICE FINGERPRINT (1 ACCOUNT PER DEVICE) =====
+async function computeDeviceFingerprint() {
+  let stored = localStorage.getItem("nr_hw_fp");
+  if (stored && stored.length >= 24) return stored;
+
+  const rawSignals = [
+    navigator.userAgent || "",
+    navigator.language || "",
+    screen.width + "x" + screen.height + "x" + screen.colorDepth,
+    Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+    navigator.hardwareConcurrency || 0,
+    navigator.deviceMemory || 0,
+    navigator.platform || ""
+  ].join("|");
+
+  const enc = new TextEncoder().encode(rawSignals);
+  const digest = await crypto.subtle.digest("SHA-256", enc);
+  const fp = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  localStorage.setItem("nr_hw_fp", fp);
+  return fp;
+}
+
+// ===== STATE =====
+const USER_RE = /^[a-zA-Z0-9_.-]{3,24}$/;
+const TG_RE = /^[a-z0-9_]{5,32}$/;
+const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/;
+
+let deviceFp = "";
+let uid = null;
+let me = null;
+let unsubMe = null;
+let wdUnsubs = [];
+let wdMap = {};
+let timerIv = null;
+let proofImgData = ""; // compressed base64 screenshot
+
+// Mines 4x4 State
+let mineGame = {
+  active: false,
+  bet: 10,
+  mineIndex: -1,
+  revealed: [],
+  safeClicks: 0,
+  gameOver: false,
+  won: false
+};
+
+// ===== INIT & REFERRAL CAPTURE =====
+const urlRef = new URLSearchParams(location.search).get("ref");
+if (urlRef && /^[A-Za-z0-9]{4,12}$/.test(urlRef)) localStorage.setItem("nr_ref", urlRef.toUpperCase());
+const savedRef = localStorage.getItem("nr_ref") || "";
+
+function authTab(login) {
+  $("#tabLogin").classList.toggle("on", login);
+  $("#tabReg").classList.toggle("on", !login);
+  $("#loginForm").classList.toggle("hidden", !login);
+  $("#regForm").classList.toggle("hidden", login);
+}
+$("#tabLogin").onclick = () => authTab(true);
+$("#tabReg").onclick = () => authTab(false);
+
+if (savedRef) {
+  $("#rRef").value = savedRef;
+  $("#refBanner").classList.remove("hidden");
+  $("#refBanner").innerHTML = `<div class="row-start" style="color:var(--green-2);font-weight:700;font-size:13px;">${SVG.check} Referral Invite Applied: <span>${esc(savedRef)}</span></div>`;
+  authTab(false);
+}
+
+// Live Password Mix Validation
+$("#rPass").addEventListener("input", () => {
+  const v = $("#rPass").value;
+  $("#prLen").classList.toggle("ok", v.length >= 6);
+  $("#prUpper").classList.toggle("ok", /[A-Z]/.test(v));
+  $("#prLower").classList.toggle("ok", /[a-z]/.test(v));
+  $("#prNum").classList.toggle("ok", /[0-9]/.test(v));
+  $("#prSpec").classList.toggle("ok", /[^A-Za-z0-9]/.test(v));
+});
+
+function validateStrongPassword(pw) {
+  if (pw.length < 6) return "Password must be at least 6 characters";
+  if (!/[A-Z]/.test(pw)) return "Password must contain at least 1 uppercase letter (A-Z)";
+  if (!/[a-z]/.test(pw)) return "Password must contain at least 1 lowercase letter (a-z)";
+  if (!/[0-9]/.test(pw)) return "Password must contain at least 1 number (0-9)";
+  if (!/[^A-Za-z0-9]/.test(pw)) return "Password must contain at least 1 special symbol (@, #, $, !, etc.)";
+  return "";
+}
+
+async function checkDeviceLockUI() {
+  deviceFp = await computeDeviceFingerprint();
+  const localRegistered = localStorage.getItem("nr_device_registered");
+  let cloudRegistered = false;
+  try {
+    const devSnap = await getDoc(doc(db, "devices", deviceFp));
+    if (devSnap.exists()) cloudRegistered = true;
+  } catch { /* ignore offline */ }
+
+  if (localRegistered || cloudRegistered) {
+    $("#deviceLockNotice").classList.remove("hidden");
+    $("#rBtn").disabled = true;
+    $("#rBtn").textContent = "Registration Locked on This Device";
+  }
+}
+
+// ===== REGISTER (STRICT 1 ACCOUNT PER DEVICE) =====
+$("#regForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("#rBtn");
+  btn.disabled = true;
+  try {
+    if (!deviceFp) deviceFp = await computeDeviceFingerprint();
+    if (localStorage.getItem("nr_device_registered")) {
+      throw new Error("Only 1 account can be created per device. Please login to your existing account.");
+    }
+
+    const name = $("#rUser").value.trim();
+    const pass = $("#rPass").value;
+    const refIn = $("#rRef").value.trim().toUpperCase();
+
+    if (!USER_RE.test(name)) throw new Error("Username must be 3–24 characters (letters, numbers, _, ., -)");
+    const pwErr = validateStrongPassword(pass);
+    if (pwErr) throw new Error(pwErr);
+    if (refIn && !/^[A-Z0-9]{4,12}$/.test(refIn)) throw new Error("Invalid referral code format");
+
+    const id = name.toLowerCase();
+    let referrerUser = "";
+    if (refIn) {
+      const rc = await getDoc(doc(db, "refcodes", refIn));
+      if (!rc.exists()) throw new Error("Referral code not found");
+      referrerUser = rc.data().username;
+      if (referrerUser === id) throw new Error("You cannot refer your own account");
+    }
+
+    const salt = randCode(16);
+    const hash = await hashPw(pass, salt);
+    let created = false;
+
+    for (let i = 0; i < 6 && !created; i++) {
+      const code = randCode(7);
+      try {
+        await runTransaction(db, async (tx) => {
+          const devRef = doc(db, "devices", deviceFp);
+          const cRef = doc(db, "credentials", id);
+          const codeRef = doc(db, "refcodes", code);
+
+          const [devSnap, cSnap, codeSnap] = await Promise.all([
+            tx.get(devRef), tx.get(cRef), tx.get(codeRef)
+          ]);
+
+          if (devSnap.exists()) throw new Error("DEVICE_EXISTS");
+          if (cSnap.exists()) throw new Error("USERNAME_TAKEN");
+          if (codeSnap.exists()) throw new Error("CODE_TAKEN");
+
+          tx.set(devRef, { username: id, createdAt: serverTimestamp() });
+          tx.set(cRef, { hash, salt });
+          tx.set(codeRef, { username: id });
+          tx.set(doc(db, "users", id), {
+            username: id,
+            displayName: name,
+            refCode: code,
+            referredBy: refIn,
+            referrerUser,
+            referralRewarded: false,
+            balance: 0,
+            totalEarned: 0,
+            totalRefers: 0,
+            totalWithdrawn: 0,
+            channels: {},
+            monthlyProof: null,
+            wdIds: [],
+            deviceId: deviceFp,
+            createdAt: serverTimestamp()
+          });
+        });
+        created = true;
+      } catch (err) {
+        if (err.message === "DEVICE_EXISTS") {
+          localStorage.setItem("nr_device_registered", "1");
+          throw new Error("This device already registered an account. Please use Login.");
+        }
+        if (err.message === "USERNAME_TAKEN") throw new Error("This username is already taken. Choose another.");
+        if (err.message !== "CODE_TAKEN") throw err;
+      }
+    }
+
+    if (!created) throw new Error("Could not register right now, please retry.");
+
+    localStorage.setItem("nr_device_registered", "1");
+    localStorage.removeItem("nr_ref");
+    localStorage.setItem("nr_session", JSON.stringify({ u: id, h: hash }));
+    toast("Account created successfully", "ok");
+    startApp(id);
+  } catch (err) {
+    toast(err.message, "err");
+    if (!localStorage.getItem("nr_device_registered")) btn.disabled = false;
+  }
+};
+
+// ===== LOGIN (WORKS SMOOTHLY WITH CORRECT CREDENTIALS ON ANY DEVICE) =====
+$("#loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("#lBtn");
+  btn.disabled = true;
+  try {
+    const id = $("#lUser").value.trim().toLowerCase();
+    const pass = $("#lPass").value;
+    if (!USER_RE.test(id)) throw new Error("Invalid username or password");
+    const c = await getDoc(doc(db, "credentials", id));
+    if (!c.exists()) throw new Error("Invalid username or password");
+    const hash = await hashPw(pass, c.data().salt);
+    if (hash !== c.data().hash) throw new Error("Invalid username or password");
+
+    localStorage.setItem("nr_session", JSON.stringify({ u: id, h: hash }));
+    toast("Welcome back, " + id, "ok");
+    startApp(id);
+  } catch (err) {
+    toast(err.message, "err");
+  }
+  btn.disabled = false;
+};
+
+$("#logout").onclick = () => {
+  localStorage.removeItem("nr_session");
+  if (unsubMe) unsubMe();
+  if (timerIv) clearInterval(timerIv);
+  wdUnsubs.forEach((u) => u());
+  wdUnsubs = [];
+  wdMap = {};
+  uid = null;
+  me = null;
+  $("#app").classList.add("hidden");
+  $("#auth").classList.remove("hidden");
+  checkDeviceLockUI();
+};
+
+// ===== SESSION RESTORE =====
+async function restore() {
+  await checkDeviceLockUI();
+  try {
+    const s = JSON.parse(localStorage.getItem("nr_session") || "null");
+    if (!s || !s.u) return;
+    const c = await getDoc(doc(db, "credentials", s.u));
+    if (c.exists() && c.data().hash === s.h) {
+      startApp(s.u);
+    } else {
+      localStorage.removeItem("nr_session");
+    }
+  } catch { /* stay on auth */ }
+}
+restore();
+
+// ===== START APP =====
+function startApp(id) {
+  uid = id;
+  $("#auth").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+
+  if (unsubMe) unsubMe();
+  unsubMe = onSnapshot(doc(db, "users", id), (snap) => {
+    if (!snap.exists()) return;
+    const prevBal = me ? Number(me.balance || 0) : null;
+    me = snap.data();
+    const newBal = Number(me.balance || 0);
+
+    // Trigger Navi Credit Overlay when admin approves balance!
+    if (prevBal !== null && newBal > prevBal && !mineGame.active) {
+      const diff = newBal - prevBal;
+      showCreditOverlay({
+        title: "Wallet Credited",
+        amountText: "+" + inr(diff),
+        subtitle: "Your verified reward has been credited to your wallet."
+      });
+    }
+
+    watchWithdrawals(me.wdIds || []);
+    renderAll();
+  }, () => toast("Network sync error. Check connection.", "err"));
+
+  if (timerIv) clearInterval(timerIv);
+  timerIv = setInterval(() => {
+    if (me && $("#v-tasks").classList.contains("on")) updateLiveTimers();
+  }, 1000);
+}
+
+// Navigation
+$$("nav.bottom-nav button").forEach((b) => {
+  b.onclick = () => {
+    $$("nav.bottom-nav button").forEach((x) => x.classList.toggle("on", x === b));
+    $$(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + b.dataset.tab));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+});
+function gotoTab(t) { $(`nav.bottom-nav button[data-tab="${t}"]`).click(); }
+
+function renderAll() {
+  if (!me) return;
+  $("#hello").textContent = me.displayName || me.username;
+  $("#avatar").textContent = (me.displayName || me.username)[0].toUpperCase();
+  $("#topBal").textContent = inr(me.balance);
+  renderHome();
+  renderTasks();
+  renderMines();
+  renderRefer();
+  renderWallet();
+}
+
+// ===== HOME VIEW =====
+function renderHome() {
+  const ch = me.channels || {};
+  const startedCount = CHANNELS.filter((c) => ch["c" + c.id]?.startedAt).length;
+  const refers = me.totalRefers || 0;
+  const refPct = Math.min(100, Math.round((refers / MIN_REFERS_WD) * 100));
+  const proofStatus = me.monthlyProof?.status || "Not Submitted";
+
+  $("#v-home").innerHTML = `
+    <div class="navi-hero">
+      <div class="row">
+        <span class="lbl">Available Wallet Balance</span>
+        <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.3);">Instant UPI</span>
+      </div>
+      <div class="amt">${inr(me.balance)}</div>
+      <div class="sub-grid">
+        <div><span>Total Earned</span><b>${inr(me.totalEarned)}</b></div>
+        <div><span>Active Referrals</span><b>${refers} / ${MIN_REFERS_WD}</b></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="xs">Weekly Channel Rate</div>
+        <div class="stat-num" style="color:var(--green-2);">₹20+ / Ch</div>
+        <div class="xs" style="margin-top:4px;">2 Channels = ₹40/week</div>
+      </div>
+      <div class="card">
+        <div class="xs">30-Day Proof Status</div>
+        <div style="margin-top:8px;">
+          <span class="pill ${proofStatus === 'Approved' ? '' : proofStatus === 'Pending' ? 'pending' : 'red'}">${esc(proofStatus)}</span>
+        </div>
+        <div class="xs" style="margin-top:6px;">Admin Verified Payout</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h3>Withdrawal Unlock Progress</h3>
+        <span class="pill">${refers}/${MIN_REFERS_WD} Refers</span>
+      </div>
+      <div class="bar"><i style="width:${refPct}%"></i></div>
+      <p class="mut">Minimum <b>${MIN_REFERS_WD} referrals</b> and <b>${inr(MIN_WD)}</b> wallet balance required to withdraw to UPI.</p>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn" style="margin:0;" data-go="refer">Invite Friends</button>
+        <button class="btn ghost" style="margin:0;" data-go="wallet">Wallet</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h3>30-Day Channel Engagement</h3>
+        <span class="pill">${startedCount}/2 Active</span>
+      </div>
+      <p class="mut" style="margin-top:6px;">
+        1. Join both official Telegram channels &amp; start your weekly/30-day timer.<br>
+        2. Stay joined for <b>1 full month (30 days)</b> and drop positive reactions on every post.<br>
+        3. Submit your Telegram username + proof screenshot at month end. Balance is credited after Admin verification.
+      </p>
+      <button class="btn mix" data-go="tasks">Open Channel Tasks</button>
+    </div>
+  `;
+  $$("[data-go]", $("#v-home")).forEach((b) => (b.onclick = () => gotoTab(b.dataset.go)));
+}
+
+// ===== TELEGRAM CHANNELS & 30-DAY TIMER + PROOF UPLOAD =====
+function formatDuration(ms) {
+  if (ms <= 0) return { d: "00", h: "00", m: "00", s: "00" };
+  const sec = Math.floor(ms / 1000);
+  const d = String(Math.floor(sec / 86400)).padStart(2, "0");
+  const h = String(Math.floor((sec % 86400) / 3600)).padStart(2, "0");
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return { d, h, m, s };
+}
+
+function updateLiveTimers() {
+  const ch = me.channels || {};
+  CHANNELS.forEach((c) => {
+    const data = ch["c" + c.id];
+    if (!data || !data.startedAt) return;
+    const elapsed = Date.now() - data.startedAt;
+    const weekNum = Math.min(4, Math.floor(elapsed / WEEK_MS) + 1);
+    const weekLeft = Math.max(0, (weekNum * WEEK_MS) - elapsed);
+    const monthLeft = Math.max(0, MONTH_MS - elapsed);
+    const t = formatDuration(weekLeft);
+
+    const elWeek = document.getElementById(`wk-lbl-${c.id}`);
+    const elMonth = document.getElementById(`mo-lbl-${c.id}`);
+    const elD = document.getElementById(`td-${c.id}`);
+    const elH = document.getElementById(`th-${c.id}`);
+    const elM = document.getElementById(`tm-${c.id}`);
+    const elS = document.getElementById(`ts-${c.id}`);
+    if (elWeek) elWeek.textContent = `Week ${weekNum} of 4 Countdown`;
+    if (elMonth) elMonth.textContent = monthLeft === 0 ? "30-Day Cycle Complete!" : `${Math.ceil(monthLeft / 86400000)} days left for Month-End Proof`;
+    if (elD) elD.textContent = t.d;
+    if (elH) elH.textContent = t.h;
+    if (elM) elM.textContent = t.m;
+    if (elS) elS.textContent = t.s;
+  });
+}
+
+function renderTasks() {
+  const ch = me.channels || {};
+  const bothStarted = CHANNELS.every((c) => ch["c" + c.id]?.startedAt);
+  const proof = me.monthlyProof;
+
+  const cardsHtml = CHANNELS.map((c) => {
+    const info = ch["c" + c.id];
+    const started = info && info.startedAt;
+    let bodyHtml = "";
+
+    if (!started) {
+      bodyHtml = `
+        <p class="mut" style="margin-top:8px;">Tap below to open Telegram, join the channel, and start your weekly &amp; 30-day active timer. Remember to react positively to every post.</p>
+        <button class="btn" data-join="${c.id}">${SVG.ext} Join Channel &amp; Start Timer</button>
+      `;
+    } else {
+      const elapsed = Date.now() - info.startedAt;
+      const weekNum = Math.min(4, Math.floor(elapsed / WEEK_MS) + 1);
+      const weekLeft = Math.max(0, (weekNum * WEEK_MS) - elapsed);
+      const monthLeft = Math.max(0, MONTH_MS - elapsed);
+      const t = formatDuration(weekLeft);
+
+      bodyHtml = `
+        <div class="timer-box">
+          <div class="row">
+            <span style="font-size:12px;font-weight:700;color:var(--green-2);" id="wk-lbl-${c.id}">Week ${weekNum} of 4 Countdown</span>
+            <span class="pill">₹20+/wk</span>
+          </div>
+          <div class="timer-digits">
+            <div class="t-unit"><b id="td-${c.id}">${t.d}</b><span>Days</span></div>
+            <div class="t-unit"><b id="th-${c.id}">${t.h}</b><span>Hrs</span></div>
+            <div class="t-unit"><b id="tm-${c.id}">${t.m}</b><span>Min</span></div>
+            <div class="t-unit"><b id="ts-${c.id}">${t.s}</b><span>Sec</span></div>
+          </div>
+          <div class="xs" style="margin-top:8px;text-align:center;" id="mo-lbl-${c.id}">
+            ${monthLeft === 0 ? "30-Day Cycle Complete!" : `${Math.ceil(monthLeft / 86400000)} days left for Month-End Proof`}
+          </div>
+        </div>
+        <button class="btn ghost small" style="margin-top:10px;width:100%;" data-open="${c.id}">${SVG.ext} Open Channel &amp; React to Posts</button>
+      `;
+    }
+
+    return `
+      <div class="card">
+        <div class="row">
+          <div>
+            <h3>${esc(c.name)}</h3>
+            <div class="xs">${esc(c.handle)}</div>
+          </div>
+          <span class="pill ${started ? "" : "amber"}">${started ? "Timer Active" : "Not Joined"}</span>
+        </div>
+        ${bodyHtml}
+      </div>
+    `;
+  }).join("");
+
+  // Month-End Screenshot Verification Section
+  let proofSection = "";
+  if (proof && proof.status === "Approved") {
+    proofSection = `
+      <div class="card" style="border-color:var(--green-border);background:var(--green-soft);">
+        <div class="row"><h3>30-Day Verification Approved</h3><span class="pill">Credited</span></div>
+        <p class="mut" style="margin-top:6px;">Admin verified your Telegram membership (<b>${esc(proof.tg)}</b>) and reactions. Reward has been credited to your wallet.</p>
+      </div>
+    `;
+  } else if (proof && proof.status === "Pending") {
+    proofSection = `
+      <div class="card" style="border-color:#FDE68A;background:var(--amber-soft);">
+        <div class="row"><h3>Screenshot Under Admin Review</h3><span class="pill pending">Pending</span></div>
+        <p class="mut" style="margin-top:6px;">Submitted Telegram: <b>${esc(proof.tg)}</b>. Your wallet balance will be credited once the Admin inspects and approves your screenshot.</p>
+      </div>
+    `;
+  } else {
+    const rejectedNote = proof && proof.status === "Rejected"
+      ? `<div style="background:var(--red-soft);border:1px solid var(--red-border);color:var(--red-2);padding:10px;border-radius:12px;font-size:12.5px;margin-bottom:10px;">
+          Previous proof was rejected by Admin (${esc(proof.note || "Channel not joined or missing reactions")}). Please join properly and re-submit.
+         </div>`
+      : "";
+
+    proofSection = `
+      <div class="card">
+        <div class="row">
+          <h3>Month-End Proof Submission</h3>
+          <span class="pill">Admin Verified</span>
+        </div>
+        <p class="mut" style="margin-top:6px;">
+          Zero auto-credit: Submit your Telegram @username and a clear screenshot showing you stayed joined in both channels with post reactions. Balance is added <b>only after Admin approval</b>.
+        </p>
+        ${rejectedNote}
+        <form id="proofForm">
+          <label>Your Telegram Username</label>
+          <input id="proofTg" placeholder="@your_telegram_username" autocapitalize="off" required>
+          <label>Upload Channel &amp; Reaction Screenshot</label>
+          <div class="upload-box" id="uploadTrigger">
+            <div style="color:var(--green-2);">${SVG.upload}</div>
+            <div style="font-weight:700;font-size:13px;margin-top:4px;">Tap to Select Screenshot Image</div>
+            <div class="xs">JPG or PNG showing joined status &amp; reactions</div>
+            <img id="proofPreview" class="proof-preview hidden" alt="Screenshot preview">
+          </div>
+          <input type="file" id="proofFile" accept="image/*" class="hidden">
+          <button class="btn" id="submitProofBtn" type="submit" ${!bothStarted ? "disabled" : ""}>
+            ${bothStarted ? "Submit Proof for Admin Approval" : "Start Both Channel Timers First"}
+          </button>
+        </form>
+      </div>
+    `;
+  }
+
+  $("#v-tasks").innerHTML = `
+    <div class="card" style="background:linear-gradient(135deg,#FFFFFF 0%,var(--green-soft) 100%);">
+      <div class="row">
+        <h3>30-Day Telegram Reward Rules</h3>
+        <span class="pill">₹160 / Month</span>
+      </div>
+      <p class="mut" style="margin-top:6px;">
+        • Stay joined in both channels for <b>1 full month (30 days)</b>.<br>
+        • Leave positive reactions on every post (<b>₹20+ weekly per channel</b>).<br>
+        • Fake usernames will not credit balance — Admin manually verifies your screenshot before crediting.
+      </p>
+    </div>
+    ${cardsHtml}
+    ${proofSection}
+  `;
+
+  // Bind Join / Open Buttons
+  $$("[data-join]", $("#v-tasks")).forEach((btn) => {
+    btn.onclick = async () => {
+      const cid = Number(btn.dataset.join);
+      const chObj = CHANNELS.find((x) => x.id === cid);
+      window.open(chObj.url, "_blank", "noopener");
+      btn.disabled = true;
+      try {
+        await runTransaction(db, async (tx) => {
+          const uRef = doc(db, "users", uid);
+          const snap = await tx.get(uRef);
+          const d = snap.data();
+          if (d.channels && d.channels["c" + cid]?.startedAt) return;
+          tx.update(uRef, {
+            ["channels.c" + cid]: { startedAt: Date.now(), url: chObj.url }
+          });
+        });
+        toast("Channel timer started! Stay active for 30 days.", "ok");
+      } catch (err) {
+        toast(err.message, "err");
+        btn.disabled = false;
+      }
+    };
+  });
+
+  $$("[data-open]", $("#v-tasks")).forEach((btn) => {
+    btn.onclick = () => {
+      const cid = Number(btn.dataset.open);
+      const chObj = CHANNELS.find((x) => x.id === cid);
+      window.open(chObj.url, "_blank", "noopener");
+    };
+  });
+
+  // Bind Proof File Compression & Submit
+  const upTrig = $("#uploadTrigger");
+  const fileIn = $("#proofFile");
+  if (upTrig && fileIn) {
+    upTrig.onclick = () => fileIn.click();
+    fileIn.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 720;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          proofImgData = canvas.toDataURL("image/jpeg", 0.68);
+          const prev = $("#proofPreview");
+          prev.src = proofImgData;
+          prev.classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+  }
+
+  const pForm = $("#proofForm");
+  if (pForm) {
+    pForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = $("#submitProofBtn");
+      btn.disabled = true;
+      try {
+        const tg = $("#proofTg").value.trim().replace(/^@/, "").toLowerCase();
+        if (!TG_RE.test(tg)) throw new Error("Enter a valid Telegram username (5–32 chars)");
+        if (!proofImgData) throw new Error("Please upload your Telegram screenshot proof");
+
+        await runTransaction(db, async (tx) => {
+          const uRef = doc(db, "users", uid);
+          const tgRef = doc(db, "tgclaims", "proof_" + tg);
+          const [uSnap, tgSnap] = await Promise.all([tx.get(uRef), tx.get(tgRef)]);
+          const d = uSnap.data();
+
+          if (d.monthlyProof && (d.monthlyProof.status === "Pending" || d.monthlyProof.status === "Approved")) {
+            throw new Error("Proof already submitted");
+          }
+          if (tgSnap.exists() && tgSnap.data().username !== uid) {
+            throw new Error("This Telegram username is already claimed by another user");
+          }
+
+          tx.set(tgRef, { username: uid, at: serverTimestamp() });
+          tx.update(uRef, {
+            monthlyProof: {
+              tg: "@" + tg,
+              screenshot: proofImgData,
+              status: "Pending",
+              submittedAt: Date.now()
+            }
+          });
+        });
+
+        proofImgData = "";
+        toast("Proof submitted! Balance will be added after Admin review.", "ok");
+      } catch (err) {
+        toast(err.message, "err");
+        btn.disabled = false;
+      }
+    };
+  }
+}
+
+// ===== 4x4 MINES CRASH GAME (1 MINE | 0.5% WINNING ODDS) =====
+function getMineMultiplier(clicks) {
+  // Progressive Navi green multiplier starting from 1.25x
+  if (clicks <= 0) return 1.0;
+  return Number((1 + clicks * 0.25 + Math.pow(clicks, 1.35) * 0.12).toFixed(2));
+}
+
+function renderMines() {
+  const mult = getMineMultiplier(mineGame.safeClicks);
+  const potentialWin = Number((mineGame.bet * mult).toFixed(2));
+
+  let tilesHtml = "";
+  for (let i = 0; i < 16; i++) {
+    const isRev = mineGame.revealed.includes(i);
+    const isMine = mineGame.mineIndex === i;
+    let cls = "tile";
+    let inner = "";
+
+    if (mineGame.gameOver) {
+      if (isMine) {
+        cls += " mine";
+        inner = SVG.bomb;
+      } else if (isRev) {
+        cls += " safe";
+        inner = SVG.gem;
+      } else {
+        cls += " dim";
+      }
+    } else if (isRev) {
+      cls += " safe";
+      inner = SVG.gem;
+    }
+
+    const disabled = !mineGame.active || mineGame.gameOver || isRev ? "disabled" : "";
+    tilesHtml += `<button type="button" class="${cls}" data-tile="${i}" ${disabled}>${inner}</button>`;
+  }
+
+  $("#v-mines").innerHTML = `
+    <div class="card">
+      <div class="mines-header">
+        <div class="row">
+          <div>
+            <div style="font-size:16px;font-weight:800;color:#fff;">4×4 Mines Crash</div>
+            <div style="font-size:11.5px;color:#94A3B8;">1 Hidden Mine · High-Risk Multiplier</div>
+          </div>
+          <span class="pill red">1 Mine</span>
+        </div>
+        <div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
+          <div>
+            <div style="font-size:11px;color:#94A3B8;">Current Multiplier</div>
+            <div style="font-size:22px;font-weight:800;color:#34D399;">${mult.toFixed(2)}x</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;color:#94A3B8;">Cashout Value</div>
+            <div style="font-size:22px;font-weight:800;color:#FFFFFF;">${inr(mineGame.active ? potentialWin : mineGame.bet)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mines-grid">${tilesHtml}</div>
+
+      ${!mineGame.active ? `
+        <label>Entry Amount (₹) — Available: ${inr(me.balance)}</label>
+        <div class="row" style="gap:8px;">
+          <input id="mineBet" type="number" min="5" max="${Math.max(5, Math.floor(me.balance))}" value="${mineGame.bet}">
+          <button type="button" class="btn ghost small" id="bet10">₹10</button>
+          <button type="button" class="btn ghost small" id="bet25">₹25</button>
+        </div>
+        <button type="button" class="btn" id="startMineBtn">Start 4×4 Round</button>
+      ` : `
+        <button type="button" class="btn ${mineGame.safeClicks > 0 ? "" : "ghost"}" id="cashoutMineBtn" ${mineGame.safeClicks === 0 ? "disabled" : ""}>
+          ${mineGame.safeClicks > 0 ? `Cashout ${inr(potentialWin)} (${mult.toFixed(2)}x)` : "Pick a Safe Tile to Unlock Cashout"}
+        </button>
+      `}
+    </div>
+  `;
+
+  if ($("#bet10")) $("#bet10").onclick = () => { mineGame.bet = 10; $("#mineBet").value = 10; };
+  if ($("#bet25")) $("#bet25").onclick = () => { mineGame.bet = 25; $("#mineBet").value = 25; };
+
+  if ($("#startMineBtn")) {
+    $("#startMineBtn").onclick = async () => {
+      const betVal = Math.floor(Number($("#mineBet").value));
+      if (!(betVal >= 5)) return toast("Minimum entry is ₹5", "err");
+      if (betVal > me.balance) return toast("Insufficient wallet balance", "err");
+
+      $("#startMineBtn").disabled = true;
+      try {
+        await runTransaction(db, async (tx) => {
+          const uRef = doc(db, "users", uid);
+          const snap = await tx.get(uRef);
+          const d = snap.data();
+          if (d.balance < betVal) throw new Error("Insufficient balance");
+          tx.update(uRef, { balance: Number((d.balance - betVal).toFixed(2)) });
+        });
+
+        mineGame = {
+          active: true,
+          bet: betVal,
+          mineIndex: -1,
+          revealed: [],
+          safeClicks: 0,
+          gameOver: false,
+          won: false
+        };
+        renderMines();
+      } catch (err) {
+        toast(err.message, "err");
+        $("#startMineBtn").disabled = false;
+      }
+    };
+  }
+
+  $$("[data-tile]", $("#v-mines")).forEach((tileBtn) => {
+    tileBtn.onclick = () => {
+      if (!mineGame.active || mineGame.gameOver) return;
+      const idx = Number(tileBtn.dataset.tile);
+      if (mineGame.revealed.includes(idx)) return;
+
+      // Strict 0.5% winning probability check (99.5% mine hit rate)
+      const roll = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+      const isSafe = roll < 0.005;
+
+      if (isSafe) {
+        mineGame.revealed.push(idx);
+        mineGame.safeClicks += 1;
+        renderMines();
+      } else {
+        mineGame.mineIndex = idx;
+        mineGame.active = false;
+        mineGame.gameOver = true;
+        mineGame.won = false;
+        renderMines();
+        showCreditOverlay({
+          title: "Mine Exploded",
+          amountText: "-" + inr(mineGame.bet),
+          subtitle: "You hit the hidden mine on the 4×4 grid. Better luck next round!",
+          isLoss: true
+        });
+      }
+    };
+  });
+
+  if ($("#cashoutMineBtn")) {
+    $("#cashoutMineBtn").onclick = async () => {
+      if (!mineGame.active || mineGame.safeClicks < 1) return;
+      $("#cashoutMineBtn").disabled = true;
+      const mult = getMineMultiplier(mineGame.safeClicks);
+      const payout = Number((mineGame.bet * mult).toFixed(2));
+
+      try {
+        await runTransaction(db, async (tx) => {
+          const uRef = doc(db, "users", uid);
+          const snap = await tx.get(uRef);
+          const d = snap.data();
+          tx.update(uRef, {
+            balance: Number((d.balance + payout).toFixed(2)),
+            totalEarned: Number((d.totalEarned + payout).toFixed(2))
+          });
+        });
+
+        mineGame.active = false;
+        mineGame.gameOver = true;
+        mineGame.won = true;
+        renderMines();
+        showCreditOverlay({
+          title: "Mines Cashout Credited",
+          amountText: "+" + inr(payout),
+          subtitle: `Successfully cashed out at ${mult.toFixed(2)}x multiplier!`
+        });
+      } catch (err) {
+        toast(err.message, "err");
+        $("#cashoutMineBtn").disabled = false;
+      }
+    };
+  }
+}
+
+// ===== REFER & EARN VIEW =====
+function renderRefer() {
+  const link = `${location.origin}${location.pathname.replace(/[^/]*$/, "")}?ref=${me.refCode}`;
+  const refers = me.totalRefers || 0;
+  const needed = Math.max(0, MIN_REFERS_WD - refers);
+  const shareText = encodeURIComponent(`Join NaviRewards! Stay active in our Telegram channels and earn real UPI rewards. Use my invite link: ${link}`);
+
+  $("#v-refer").innerHTML = `
+    <div class="navi-hero" style="background:var(--grad-green);">
+      <div class="lbl">Your Unique Referral Code</div>
+      <div class="amt" style="font-size:32px;letter-spacing:4px;">${esc(me.refCode)}</div>
+      <div class="sub-grid">
+        <div><span>Total Referrals</span><b>${refers} Friends</b></div>
+        <div><span>Withdraw Gate</span><b>${needed === 0 ? "Unlocked" : `${needed} More Needed`}</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Share Your Invite Link</h3>
+      <p class="mut" style="margin-top:4px;">Earn <b>${inr(REWARD.referral)}</b> per verified friend + unlock UPI withdrawals at <b>${MIN_REFERS_WD} referrals</b>.</p>
+      <div class="copy-row">
+        <input id="rlink" readonly value="${esc(link)}">
+        <button class="btn small" id="cpBtn">${SVG.copy} Copy</button>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <a href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" style="flex:1;text-decoration:none;">
+          <button type="button" class="btn" style="margin:0;">${SVG.share} WhatsApp</button>
+        </a>
+        <a href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join NaviRewards & Earn UPI Cash!")}" target="_blank" rel="noopener" style="flex:1;text-decoration:none;">
+          <button type="button" class="btn red" style="margin:0;">${SVG.share} Telegram</button>
+        </a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Anti-Fraud Referral Policy</h3>
+      <p class="mut" style="margin-top:6px;">
+        • Only 1 account per physical device is allowed.<br>
+        • Self-referrals or duplicate device accounts are automatically blocked.<br>
+        • Referral counts once your invited friend registers and joins both channels.
+      </p>
+    </div>
+  `;
+
+  $("#cpBtn").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast("Referral link copied", "ok");
+    } catch {
+      $("#rlink").select();
+      document.execCommand("copy");
+      toast("Referral link copied", "ok");
+    }
+  };
+}
+
+// ===== WALLET & WITHDRAWALS (MIN ₹50 + MIN 10 REFERRALS) =====
+function watchWithdrawals(ids) {
+  const want = ids.slice(-15);
+  const key = want.join(",");
+  if (watchWithdrawals.key === key) return;
+  watchWithdrawals.key = key;
+  wdUnsubs.forEach((u) => u());
+  wdUnsubs = [];
+  wdMap = {};
+  want.forEach((wid) => {
+    wdUnsubs.push(onSnapshot(doc(db, "withdrawals", wid), (s) => {
+      if (s.exists()) { wdMap[wid] = s.data(); renderWallet(); }
+    }));
+  });
+}
+
+function renderWallet() {
+  if (!me) return;
+  const refers = me.totalRefers || 0;
+  const hasBal = me.balance >= MIN_WD;
+  const hasRefs = refers >= MIN_REFERS_WD;
+  const canWithdraw = hasBal && hasRefs;
+
+  const hist = Object.entries(wdMap)
+    .sort((a, b) => (b[1].createdAt?.seconds || 0) - (a[1].createdAt?.seconds || 0))
+    .map(([, w]) => `
+      <div class="list-item">
+        <div>
+          <div style="font-weight:800;font-size:15px;">${inr(w.amount)}</div>
+          <div class="xs">${esc(w.upi)} · ${fmtDate(w.createdAt)}</div>
+        </div>
+        <span class="pill ${esc(String(w.status).toLowerCase())}">${esc(w.status)}</span>
+      </div>
+    `).join("");
+
+  const keepUpi = $("#upi")?.value || "";
+  const keepAmt = $("#amt")?.value || "";
+
+  $("#v-wallet").innerHTML = `
+    <div class="navi-hero" style="background:linear-gradient(135deg,#0F172A 0%,#008F53 100%);">
+      <div class="lbl">Withdrawable Balance</div>
+      <div class="amt">${inr(me.balance)}</div>
+      <div class="sub-grid">
+        <div><span>Total Withdrawn</span><b>${inr(me.totalWithdrawn || 0)}</b></div>
+        <div><span>Min Payout</span><b>${inr(MIN_WD)} + 10 Refers</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Withdraw to UPI</h3>
+      <div style="margin:10px 0;padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);">
+        <div class="row" style="margin-bottom:6px;">
+          <span class="xs" style="font-weight:700;">1. Minimum Balance (${inr(MIN_WD)})</span>
+          <span class="pill ${hasBal ? "" : "red"}">${hasBal ? "Eligible" : `Need ${inr(MIN_WD - me.balance)}`}</span>
+        </div>
+        <div class="row">
+          <span class="xs" style="font-weight:700;">2. Minimum Referrals (${MIN_REFERS_WD})</span>
+          <span class="pill ${hasRefs ? "" : "red"}">${refers}/${MIN_REFERS_WD} Completed</span>
+        </div>
+      </div>
+
+      ${canWithdraw ? `
+        <form id="wdForm">
+          <label>Enter Your UPI ID</label>
+          <input id="upi" placeholder="example@okaxis" autocapitalize="off" value="${esc(keepUpi)}" required>
+          <label>Withdrawal Amount (Min ${inr(MIN_WD)})</label>
+          <input id="amt" type="number" min="${MIN_WD}" max="${Math.floor(me.balance)}" step="1" value="${esc(keepAmt || Math.floor(me.balance))}" required>
+          <button class="btn" id="wdBtn" type="submit">Request UPI Payout</button>
+        </form>
+      ` : `
+        <p class="mut">Complete both eligibility requirements above to unlock the UPI withdrawal form.</p>
+        ${!hasRefs ? `<button type="button" class="btn" id="goRefFromWd">Invite Friends (${MIN_REFERS_WD - refers} left)</button>` : ""}
+      `}
+    </div>
+
+    <div class="card">
+      <h3>Payout History</h3>
+      <div style="margin-top:8px;">${hist || `<p class="mut">No withdrawal requests yet.</p>`}</div>
+    </div>
+  `;
+
+  if ($("#goRefFromWd")) $("#goRefFromWd").onclick = () => gotoTab("refer");
+  if ($("#wdForm")) $("#wdForm").onsubmit = onWithdraw;
+}
+
+async function onWithdraw(e) {
+  e.preventDefault();
+  const btn = $("#wdBtn");
+  btn.disabled = true;
+  try {
+    const upi = $("#upi").value.trim();
+    const amount = Math.floor(Number($("#amt").value));
+    if (!UPI_RE.test(upi)) throw new Error("Enter a valid UPI ID (e.g. name@oksbi)");
+    if (!(amount >= MIN_WD)) throw new Error(`Minimum withdrawal is ${inr(MIN_WD)}`);
+
+    const uRef = doc(db, "users", uid);
+    const wRef = doc(collection(db, "withdrawals"));
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(uRef);
+      const d = snap.data();
+      if ((d.totalRefers || 0) < MIN_REFERS_WD) throw new Error(`Minimum ${MIN_REFERS_WD} referrals required`);
+      if (d.balance < amount) throw new Error("Insufficient wallet balance");
+
+      tx.update(uRef, {
+        balance: Number((d.balance - amount).toFixed(2)),
+        wdIds: [...(d.wdIds || []), wRef.id]
+      });
+      tx.set(wRef, {
+        username: uid,
+        upi,
+        amount,
+        status: "Pending",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    showCreditOverlay({
+      title: "Withdrawal Submitted",
+      amountText: inr(amount),
+      subtitle: `Your payout request to ${upi} is queued for Admin approval.`
+    });
+  } catch (err) {
+    toast(err.message, "err");
+  }
+  btn.disabled = false;
+}
+
+// ===== AUTO-CREDIT REFERRER WHEN INVITED USER STARTS BOTH CHANNELS =====
+async function checkAndCreditReferrer() {
+  if (!me || !me.referrerUser || me.referralRewarded || me.referrerUser === uid) return;
+  const ch = me.channels || {};
+  if (!(ch.c1?.startedAt && ch.c2?.startedAt)) return;
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const uRef = doc(db, "users", uid);
+      const uSnap = await tx.get(uRef);
+      const d = uSnap.data();
+      if (!d.referrerUser || d.referralRewarded) return;
+
+      const rRef = doc(db, "users", d.referrerUser);
+      const rSnap = await tx.get(rRef);
+      if (!rSnap.exists() || (rSnap.data().deviceId && rSnap.data().deviceId === d.deviceId)) {
+        tx.update(uRef, { referralRewarded: true });
+        return;
+      }
+
+      const rd = rSnap.data();
+      tx.update(rRef, {
+        balance: Number(((rd.balance || 0) + REWARD.referral).toFixed(2)),
+        totalEarned: Number(((rd.totalEarned || 0) + REWARD.referral).toFixed(2)),
+        totalRefers: (rd.totalRefers || 0) + 1
+      });
+      tx.update(uRef, { referralRewarded: true });
+    });
+  } catch { /* silent retry on next snapshot */ }
+}
+
+setInterval(checkAndCreditReferrer, 5000);
+</script>
+</body>
+</html>
